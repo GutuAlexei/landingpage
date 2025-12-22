@@ -1,0 +1,124 @@
+<script lang="ts">
+	import '../app.css';
+	import { Shield, Database, Lock } from 'lucide-svelte';
+
+	let { children } = $props();
+</script>
+
+<div class="min-h-screen flex flex-col">
+	<!-- Navbar -->
+	<nav class="bg-navy border-b border-slate-muted/10 sticky top-0 z-50">
+		<div class="container-base">
+			<div class="flex items-center justify-between h-16">
+				<!-- Logo -->
+				<a href="/" class="flex items-center space-x-2">
+					<div class="w-8 h-8 bg-blue-trust rounded flex items-center justify-center">
+						<Database class="w-5 h-5 text-white" />
+					</div>
+					<span class="text-white text-xl font-bold tracking-wide">SOLIDUSGRID</span>
+				</a>
+
+				<!-- Navigation Links -->
+				<div class="hidden md:flex items-center space-x-8">
+					<a href="/infrastructure" class="text-slate-muted hover:text-white transition-colors duration-200 font-medium">
+						Infrastructure
+					</a>
+					<a href="/company" class="text-slate-muted hover:text-white transition-colors duration-200 font-medium">
+						Company
+					</a>
+					<a href="/careers" class="text-slate-muted hover:text-white transition-colors duration-200 font-medium">
+						Careers
+					</a>
+					<button class="btn-primary">Client Access</button>
+				</div>
+
+				<!-- Mobile Menu Button -->
+				<button class="md:hidden text-white">
+					<svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+						<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
+					</svg>
+				</button>
+			</div>
+		</div>
+	</nav>
+
+	<!-- Main Content -->
+	<main class="flex-grow">
+		{@render children()}
+	</main>
+
+	<!-- Footer -->
+	<footer class="bg-navy text-slate-muted border-t border-slate-muted/10">
+		<div class="container-base py-12">
+			<!-- Top Section -->
+			<div class="grid grid-cols-1 md:grid-cols-4 gap-8 mb-8">
+				<!-- Company Info -->
+				<div class="col-span-1">
+					<div class="flex items-center space-x-2 mb-4">
+						<div class="w-8 h-8 bg-blue-trust rounded flex items-center justify-center">
+							<Database class="w-5 h-5 text-white" />
+						</div>
+						<span class="text-white text-lg font-bold">SOLIDUSGRID</span>
+					</div>
+					<p class="text-sm mb-4">Managed Human Infrastructure for the Data-First Economy</p>
+					<p class="text-sm">71-75 Shelton Street<br />London, WC2H 9JQ<br />United Kingdom</p>
+				</div>
+
+				<!-- Services -->
+				<div>
+					<h3 class="text-white font-semibold mb-3">Infrastructure</h3>
+					<ul class="space-y-2 text-sm">
+						<li><a href="/infrastructure#validation" class="hover:text-white transition-colors">Commercial Data Validation</a></li>
+						<li><a href="/infrastructure#trust" class="hover:text-white transition-colors">Trust & Safety Infrastructure</a></li>
+						<li><a href="/infrastructure#digital" class="hover:text-white transition-colors">Digital Asset Operations</a></li>
+						<li><a href="/infrastructure#ai" class="hover:text-white transition-colors">RLHF & Data Annotation</a></li>
+					</ul>
+				</div>
+
+				<!-- Company -->
+				<div>
+					<h3 class="text-white font-semibold mb-3">Company</h3>
+					<ul class="space-y-2 text-sm">
+						<li><a href="/company" class="hover:text-white transition-colors">About Us</a></li>
+						<li><a href="/careers" class="hover:text-white transition-colors">Careers</a></li>
+						<li><a href="/contact" class="hover:text-white transition-colors">Contact</a></li>
+					</ul>
+				</div>
+
+				<!-- Compliance Badges -->
+				<div>
+					<h3 class="text-white font-semibold mb-3">Compliance</h3>
+					<div class="space-y-3">
+						<div class="flex items-center space-x-2 text-sm">
+							<Shield class="w-4 h-4" />
+							<span>ISO 27001 Certified</span>
+						</div>
+						<div class="flex items-center space-x-2 text-sm">
+							<Lock class="w-4 h-4" />
+							<span>GDPR Compliant</span>
+						</div>
+						<div class="flex items-center space-x-2 text-sm">
+							<Database class="w-4 h-4" />
+							<span>SOC 2 Type II</span>
+						</div>
+					</div>
+				</div>
+			</div>
+
+			<!-- Legal Section -->
+			<div class="border-t border-slate-muted/10 pt-8">
+				<div class="flex flex-col md:flex-row justify-between items-center space-y-4 md:space-y-0">
+					<div class="text-sm">
+						© {new Date().getFullYear()} SolidusGrid Ltd. All rights reserved.
+					</div>
+					<div class="flex flex-wrap gap-6 text-sm">
+						<a href="/legal/privacy" class="hover:text-white transition-colors">Privacy Policy</a>
+						<a href="/legal/dpa" class="hover:text-white transition-colors">DPA</a>
+						<a href="/legal/modern-slavery" class="hover:text-white transition-colors">Modern Slavery Statement</a>
+						<a href="/legal/terms" class="hover:text-white transition-colors">Terms of Service</a>
+					</div>
+				</div>
+			</div>
+		</div>
+	</footer>
+</div>
