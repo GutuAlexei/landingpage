@@ -227,7 +227,7 @@
 								<div class="text-slate-muted">{job.department}</div>
 							</div>
 							<div class="mt-4 md:mt-0">
-								<button class="btn-primary" on:click={() => openApplicationModal(job.title)}>Apply Now</button>
+								<button class="btn-primary" onclick={() => openApplicationModal(job.title)}>Apply Now</button>
 							</div>
 						</div>
 
@@ -298,7 +298,7 @@
 			<p class="text-xl text-slate-muted mb-8">
 				We're always looking for talented individuals to join our growing infrastructure team. Send us your CV and we'll keep you in mind for future openings.
 			</p>
-			<button class="btn-primary text-lg px-8 py-3" on:click={() => openApplicationModal('General Application')}>Submit General Application</button>
+			<button class="btn-primary text-lg px-8 py-3" onclick={() => openApplicationModal('General Application')}>Submit General Application</button>
 		</div>
 	</div>
 </section>
@@ -309,7 +309,7 @@
 	<div class="bg-navy border border-slate-muted/20 w-full max-w-lg rounded-lg shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
 		<div class="p-6 border-b border-slate-muted/20 flex justify-between items-center bg-navy-light">
 			<h3 class="text-xl font-bold text-white">Apply: {selectedJob}</h3>
-			<button on:click={() => showModal = false} class="text-slate-muted hover:text-white transition-colors">
+			<button onclick={() => showModal = false} class="text-slate-muted hover:text-white transition-colors">
 				<X class="w-6 h-6" />
 			</button>
 		</div>
@@ -322,10 +322,10 @@
 					</div>
 					<h4 class="text-xl font-bold text-white mb-2">Application Received</h4>
 					<p class="text-slate-muted mb-6">We have successfully recorded your details and resume. Our recruitment team will review your profile shortly.</p>
-					<button class="btn-primary w-full" on:click={() => showModal = false}>Close</button>
+					<button class="btn-primary w-full" onclick={() => showModal = false}>Close</button>
 				</div>
 			{:else}
-				<form on:submit|preventDefault={handleApplicationSubmit} class="space-y-4">
+				<form onsubmit={handleApplicationSubmit} class="space-y-4">
 					<div>
 						<label for="fullname" class="block text-sm font-medium text-slate-muted mb-1">Full Name</label>
 						<input type="text" id="fullname" required bind:value={formName}
@@ -347,7 +347,7 @@
 					<div>
 						<label for="resume" class="block text-sm font-medium text-slate-muted mb-1">Resume / CV (PDF)</label>
 						<div class="relative">
-							<input type="file" id="resume" accept=".pdf" required on:change={handleFileSelect}
+							<input type="file" id="resume" accept=".pdf" required onchange={handleFileSelect}
 								class="hidden" />
 							<label for="resume" class="flex items-center justify-center w-full px-4 py-8 border-2 border-dashed border-slate-muted/30 rounded cursor-pointer hover:border-blue-trust/50 hover:bg-slate-muted/5 transition-all">
 								<div class="text-center">

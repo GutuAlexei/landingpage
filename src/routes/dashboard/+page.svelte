@@ -25,8 +25,14 @@
 	});
 
 	const handleSignOut = async () => {
-		await supabase.auth.signOut();
-		window.location.href = '/';
+		try {
+			await fetch('/api/auth/logout', { method: 'POST' });
+		} catch (error) {
+			console.error('Logout Error:', error);
+		} finally {
+			await supabase.auth.signOut();
+			window.location.href = '/';
+		}
 	};
 </script>
 

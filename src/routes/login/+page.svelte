@@ -1,5 +1,4 @@
 <script lang="ts">
-	import { enhance } from '$app/forms';
 	import { supabase } from '$lib/supabaseClient';
 	import { Database, Lock, Loader2 } from 'lucide-svelte';
 	
@@ -8,33 +7,43 @@
 	let password = '';
 	let message = '';
 	
-	const handleLogin = async () => {
+	const handleLogin = async (event: SubmitEvent) => {
+		event.preventDefault();
 		loading = true;
 		message = '';
-		
-		// Check if Supabase is configured
-		const sbUrl = (supabase as any).supabaseUrl || '';
-		if (sbUrl.includes('placeholder')) {
-			message = "Configuration Error: Supabase keys are missing. Please create a .env file with your project keys.";
-			loading = false;
-			return;
-		}
 
-		const { error } = await supabase.auth.signInWithPassword({
-			email,
-			password
-		});
-		
-		if (error) {
-			message = error.message;
-			if (error.message === 'Failed to fetch') {
-				message = "Connection Error: Unable to reach authentication server. Check your network or Supabase project URL.";
+		try {
+			const response = await fetch('/api/auth/login', {
+				method: 'POST',
+				headers: {
+					'Content-Type': 'application/json'
+				},
+				body: JSON.stringify({ email, password })
+			});
+
+			const result = await response.json();
+
+			if (!response.ok) {
+				message = result?.error || 'Unable to login. Please try again.';
+				return;
 			}
-		} else {
-			// Redirect or update state here
-			window.location.href = '/dashboard';
+
+			const role = result?.role || 'client';
+
+			let redirectPath = '/portal/candidate';
+			if (role === 'admin') {
+				redirectPath = '/dashboard';
+			} else if (role === 'specialist') {
+				redirectPath = '/portal/worker';
+			}
+
+			window.location.href = redirectPath;
+		} catch (error) {
+			console.error('Login Error:', error);
+			message = 'Unable to reach authentication server. Please try again.';
+		} finally {
+			loading = false;
 		}
-		loading = false;
 	};
 
 	const handleSignUp = async () => {
@@ -83,7 +92,7 @@
 			</div>
 		{/if}
 
-		<form class="mt-8 space-y-6" on:submit|preventDefault={handleLogin}>
+		<form class="mt-8 space-y-6" onsubmit={handleLogin}>
 			<div class="rounded-md shadow-sm -space-y-px">
 				<div class="mb-4">
 					<label for="email-address" class="sr-only">Email address</label>
@@ -124,7 +133,7 @@
 					{/if}
 					Sign in
 				</button>
-				<button type="button" on:click={handleSignUp} disabled={loading}
+				<button type="button" onclick={handleSignUp} disabled={loading}
 					class="group relative w-full flex justify-center py-3 px-4 border border-blue-trust text-sm font-medium rounded-md text-white bg-transparent hover:bg-blue-trust/10 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-trust disabled:opacity-50 transition-colors">
 					Sign up
 				</button>
