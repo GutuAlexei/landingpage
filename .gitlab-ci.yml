@@ -1,0 +1,35 @@
+default:
+  image: node:20
+
+stages:
+  - build
+  - deploy
+
+cache:
+  paths:
+    - node_modules/
+
+build:
+  stage: build
+  script:
+    - npm ci
+    - npm run build
+  artifacts:
+    paths:
+      - .svelte-kit/
+      - build/
+    expire_in: 1 hour
+
+deploy_production:
+  stage: deploy
+  only:
+    - main
+  when: manual
+  script:
+    - npm install --global vercel
+    # Pull Vercel Environment Information
+    - vercel pull --yes --environment=production --token=$VERCEL_TOKEN
+    # Build Artifacts (Vercel Build)
+    - vercel build --prod --token=$VERCEL_TOKEN
+    # Deploy to Vercel
+    - vercel deploy --prebuilt --prod --token=$VERCEL_TOKEN
