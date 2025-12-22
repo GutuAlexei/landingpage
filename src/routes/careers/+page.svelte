@@ -108,6 +108,23 @@
 
 			if (dbError) throw new Error(`Database error: ${dbError.message}`);
 
+			// 3. Notify Admin via Email
+			try {
+				await fetch('/api/notify-application', {
+					method: 'POST',
+					headers: { 'Content-Type': 'application/json' },
+					body: JSON.stringify({
+						jobTitle: selectedJob,
+						userEmail: formEmail,
+						userName: formName,
+						resumeUrl: resumeUrl
+					})
+				});
+			} catch (emailErr) {
+				console.warn('Failed to send admin email:', emailErr);
+				// Don't block success message for user
+			}
+
 			submitStatus = 'success';
 
 		} catch (e: any) {
