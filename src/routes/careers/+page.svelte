@@ -1,5 +1,7 @@
 <script lang="ts">
-	import { MapPin, Clock, Briefcase, Globe } from 'lucide-svelte';
+	import { MapPin, Clock, Briefcase, Globe, X, Upload, FileText, Loader2, CheckCircle } from 'lucide-svelte';
+	import { fade } from 'svelte/transition';
+	import { supabase } from '$lib/supabaseClient';
 
 	interface JobListing {
 		title: string;
@@ -35,6 +37,86 @@
 				'Join our expert annotator pool working on RLHF and machine learning training datasets. Requires domain expertise in medical, legal, or financial domains.'
 		}
 	];
+
+	// Application Modal State
+	let showModal = false;
+	let selectedJob = '';
+	let isSubmitting = false;
+	let submitStatus: 'idle' | 'success' | 'error' = 'idle';
+	let submitError = '';
+
+	// Form Fields
+	let formName = '';
+	let formEmail = '';
+	let formLinkedin = '';
+	let formFile: File | null = null;
+
+	function openApplicationModal(jobTitle: string) {
+		selectedJob = jobTitle;
+		submitStatus = 'idle';
+		submitError = '';
+		formName = '';
+		formEmail = '';
+		formLinkedin = '';
+		formFile = null;
+		showModal = true;
+	}
+
+	function handleFileSelect(event: Event) {
+		const target = event.target as HTMLInputElement;
+		if (target.files && target.files.length > 0) {
+			formFile = target.files[0];
+		}
+	}
+
+	async function handleApplicationSubmit() {
+		if (!formFile) {
+			submitError = "Please upload a resume (PDF).";
+			return;
+		}
+
+		isSubmitting = true;
+		submitError = '';
+
+		try {
+			// 1. Upload Resume
+			const fileExt = formFile.name.split('.').pop();
+			const fileName = `${Date.now()}-${Math.random().toString(36).substring(7)}.${fileExt}`;
+			const filePath = `${fileName}`;
+
+			const { error: uploadError } = await supabase.storage
+				.from('resumes')
+				.upload(filePath, formFile);
+
+			if (uploadError) throw new Error(`Upload failed: ${uploadError.message}`);
+			
+			// Get public URL (or use path if private)
+			// For this we store the public URL or the path. Using path is safer if we want to sign URLs later.
+			// But for now let's construct the path we can find later.
+			const resumeUrl = filePath;
+
+			// 2. Insert Application Record
+			const { error: dbError } = await supabase
+				.from('job_applications')
+				.insert({
+					full_name: formName,
+					email: formEmail,
+					linkedin_url: formLinkedin,
+					job_title: selectedJob,
+					resume_url: resumeUrl
+				});
+
+			if (dbError) throw new Error(`Database error: ${dbError.message}`);
+
+			submitStatus = 'success';
+
+		} catch (e: any) {
+			console.error(e);
+			submitError = e.message || "An unexpected error occurred.";
+		} finally {
+			isSubmitting = false;
+		}
+	}
 </script>
 
 <svelte:head>
@@ -128,7 +210,7 @@
 								<div class="text-slate-muted">{job.department}</div>
 							</div>
 							<div class="mt-4 md:mt-0">
-								<button class="btn-primary">Apply Now</button>
+								<button class="btn-primary" on:click={() => openApplicationModal(job.title)}>Apply Now</button>
 							</div>
 						</div>
 
@@ -199,7 +281,92 @@
 			<p class="text-xl text-slate-muted mb-8">
 				We're always looking for talented individuals to join our growing infrastructure team. Send us your CV and we'll keep you in mind for future openings.
 			</p>
-			<button class="btn-primary text-lg px-8 py-3">Submit General Application</button>
+			<button class="btn-primary text-lg px-8 py-3" on:click={() => openApplicationModal('General Application')}>Submit General Application</button>
 		</div>
 	</div>
 </section>
+
+<!-- Application Modal -->
+{#if showModal}
+<div class="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm" transition:fade={{ duration: 200 }}>
+	<div class="bg-navy border border-slate-muted/20 w-full max-w-lg rounded-lg shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+		<div class="p-6 border-b border-slate-muted/20 flex justify-between items-center bg-navy-light">
+			<h3 class="text-xl font-bold text-white">Apply: {selectedJob}</h3>
+			<button on:click={() => showModal = false} class="text-slate-muted hover:text-white transition-colors">
+				<X class="w-6 h-6" />
+			</button>
+		</div>
+		
+		<div class="p-6 overflow-y-auto">
+			{#if submitStatus === 'success'}
+				<div class="text-center py-8">
+					<div class="w-16 h-16 bg-green-500/20 text-green-400 rounded-full flex items-center justify-center mx-auto mb-4">
+						<CheckCircle class="w-8 h-8" />
+					</div>
+					<h4 class="text-xl font-bold text-white mb-2">Application Received</h4>
+					<p class="text-slate-muted mb-6">We have successfully recorded your details and resume. Our recruitment team will review your profile shortly.</p>
+					<button class="btn-primary w-full" on:click={() => showModal = false}>Close</button>
+				</div>
+			{:else}
+				<form on:submit|preventDefault={handleApplicationSubmit} class="space-y-4">
+					<div>
+						<label for="fullname" class="block text-sm font-medium text-slate-muted mb-1">Full Name</label>
+						<input type="text" id="fullname" required bind:value={formName}
+							class="w-full bg-slate border border-slate-muted/30 rounded px-4 py-2 text-white focus:outline-none focus:border-blue-trust transition-colors" />
+					</div>
+					
+					<div>
+						<label for="email" class="block text-sm font-medium text-slate-muted mb-1">Email Address</label>
+						<input type="email" id="email" required bind:value={formEmail}
+							class="w-full bg-slate border border-slate-muted/30 rounded px-4 py-2 text-white focus:outline-none focus:border-blue-trust transition-colors" />
+					</div>
+					
+					<div>
+						<label for="linkedin" class="block text-sm font-medium text-slate-muted mb-1">LinkedIn URL (Optional)</label>
+						<input type="url" id="linkedin" bind:value={formLinkedin}
+							class="w-full bg-slate border border-slate-muted/30 rounded px-4 py-2 text-white focus:outline-none focus:border-blue-trust transition-colors" />
+					</div>
+					
+					<div>
+						<label for="resume" class="block text-sm font-medium text-slate-muted mb-1">Resume / CV (PDF)</label>
+						<div class="relative">
+							<input type="file" id="resume" accept=".pdf" required on:change={handleFileSelect}
+								class="hidden" />
+							<label for="resume" class="flex items-center justify-center w-full px-4 py-8 border-2 border-dashed border-slate-muted/30 rounded cursor-pointer hover:border-blue-trust/50 hover:bg-slate-muted/5 transition-all">
+								<div class="text-center">
+									{#if formFile}
+										<FileText class="w-8 h-8 text-blue-trust mx-auto mb-2" />
+										<span class="text-blue-trust font-medium block">{formFile.name}</span>
+										<span class="text-xs text-slate-muted block mt-1">Click to change</span>
+									{:else}
+										<Upload class="w-8 h-8 text-slate-muted mx-auto mb-2" />
+										<span class="text-slate-light block">Click to upload PDF</span>
+										<span class="text-xs text-slate-muted block mt-1">Max 5MB</span>
+									{/if}
+								</div>
+							</label>
+						</div>
+					</div>
+
+					{#if submitError}
+						<div class="text-red-400 text-sm bg-red-900/20 p-3 rounded border border-red-500/20">
+							{submitError}
+						</div>
+					{/if}
+
+					<div class="pt-4">
+						<button type="submit" disabled={isSubmitting} class="btn-primary w-full flex justify-center items-center py-3">
+							{#if isSubmitting}
+								<Loader2 class="animate-spin mr-2 w-5 h-5" />
+								Sending...
+							{:else}
+								Submit Application
+							{/if}
+						</button>
+					</div>
+				</form>
+			{/if}
+		</div>
+	</div>
+</div>
+{/if}

@@ -11,6 +11,15 @@
 	const handleLogin = async () => {
 		loading = true;
 		message = '';
+		
+		// Check if Supabase is configured
+		const sbUrl = (supabase as any).supabaseUrl || '';
+		if (sbUrl.includes('placeholder')) {
+			message = "Configuration Error: Supabase keys are missing. Please create a .env file with your project keys.";
+			loading = false;
+			return;
+		}
+
 		const { error } = await supabase.auth.signInWithPassword({
 			email,
 			password
@@ -18,6 +27,9 @@
 		
 		if (error) {
 			message = error.message;
+			if (error.message === 'Failed to fetch') {
+				message = "Connection Error: Unable to reach authentication server. Check your network or Supabase project URL.";
+			}
 		} else {
 			// Redirect or update state here
 			window.location.href = '/dashboard';
@@ -28,6 +40,15 @@
 	const handleSignUp = async () => {
 		loading = true;
 		message = '';
+
+		// Check if Supabase is configured
+		const sbUrl = (supabase as any).supabaseUrl || '';
+		if (sbUrl.includes('placeholder')) {
+			message = "Configuration Error: Supabase keys are missing. Please create a .env file with your project keys.";
+			loading = false;
+			return;
+		}
+
 		const { error } = await supabase.auth.signUp({
 			email,
 			password
@@ -87,7 +108,7 @@
 				</div>
 
 				<div class="text-sm">
-					<a href="#" class="font-medium text-blue-trust hover:text-blue-400">
+					<a href="/login#forgot-password" class="font-medium text-blue-trust hover:text-blue-400">
 						Forgot your password?
 					</a>
 				</div>
