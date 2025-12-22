@@ -29,11 +29,11 @@
 					<a href="/careers" class="text-slate-muted hover:text-white transition-colors duration-200 font-medium">
 						Careers
 					</a>
-					<button class="btn-primary">Client Access</button>
+					<a href="/login" class="btn-primary flex items-center justify-center">Client Access</a>
 				</div>
 
 				<!-- Mobile Menu Button -->
-				<button class="md:hidden text-white">
+				<button class="md:hidden text-white" aria-label="Toggle mobile menu">
 					<svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
 						<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
 					</svg>
