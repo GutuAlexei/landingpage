@@ -11,7 +11,7 @@
 
 	const jobs: JobListing[] = [
 		{
-			title: 'Junior Operations Analyst',
+			title: 'Operations Analyst - Certification Program',
 			department: 'Infrastructure Operations',
 			location: 'London, UK / Remote',
 			type: 'Full-time',
@@ -64,7 +64,7 @@
 				</div>
 				<div class="flex items-center text-white">
 					<Briefcase class="w-5 h-5 mr-2 text-blue-trust" />
-					<span>Professional Development</span>
+					<span>US/UK Standards Training</span>
 				</div>
 			</div>
 		</div>
@@ -78,8 +78,8 @@
 			<h2 class="heading-lg text-navy mb-8 text-center">Why SolidusGrid</h2>
 			<div class="grid md:grid-cols-3 gap-8 mb-12">
 				<div class="text-center">
-					<div class="text-4xl font-bold text-blue-trust mb-2">500+</div>
-					<div class="text-slate-light">Team Members Globally</div>
+					<div class="text-4xl font-bold text-blue-trust mb-2">Elastic</div>
+					<div class="text-slate-light">Workforce Network</div>
 				</div>
 				<div class="text-center">
 					<div class="text-4xl font-bold text-blue-trust mb-2">25+</div>

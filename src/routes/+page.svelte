@@ -12,11 +12,15 @@
 	<div class="container-base">
 		<div class="max-w-4xl mx-auto text-center">
 			<h1 class="heading-xl text-white mb-6">
-				Managed Human Infrastructure<br />for the Data-First Economy
+				Scalable Human Infrastructure<br />for the Data-First Economy
 			</h1>
 			<p class="text-xl md:text-2xl text-slate-muted mb-10 max-w-3xl mx-auto leading-relaxed">
 				We deploy scalable, verified workforce teams to validate data and secure digital assets.<br />
-				<span class="text-white font-semibold">99.9% Accuracy Protocols.</span>
+
+				<span class="text-green-400 font-mono text-sm uppercase tracking-wider block mt-4">
+					<span class="inline-block w-2 h-2 rounded-full bg-green-400 mr-2 animate-pulse"></span>
+					System Status: Operational Capacity: High Availability
+				</span>
 			</p>
 			<div class="flex flex-col sm:flex-row gap-4 justify-center">
 				<button class="btn-primary text-lg px-8 py-3">Request Infrastructure</button>

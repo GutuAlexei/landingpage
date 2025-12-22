@@ -61,7 +61,7 @@
 						<span class="text-white text-lg font-bold">SOLIDUSGRID</span>
 					</div>
 					<p class="text-sm mb-4">Managed Human Infrastructure for the Data-First Economy</p>
-					<p class="text-sm">71-75 Shelton Street<br />London, WC2H 9JQ<br />United Kingdom</p>
+					<p class="text-sm">Remote-First Secure Environments<br />Distributed Operational Nodes</p>
 				</div>
 
 				<!-- Services -->
@@ -91,11 +91,11 @@
 					<div class="space-y-3">
 						<div class="flex items-center space-x-2 text-sm">
 							<Shield class="w-4 h-4" />
-							<span>ISO 27001 Certified</span>
+							<span>ISO 27001 Aligned Protocols</span>
 						</div>
 						<div class="flex items-center space-x-2 text-sm">
 							<Lock class="w-4 h-4" />
-							<span>GDPR Compliant</span>
+							<span>GDPR Compliant Workflows</span>
 						</div>
 						<div class="flex items-center space-x-2 text-sm">
 							<Database class="w-4 h-4" />

@@ -33,7 +33,7 @@
 						<h2 class="heading-md text-navy">Commercial Data Validation</h2>
 					</div>
 					<p class="text-lg text-slate-light mb-6 leading-relaxed">
-						Human verification infrastructure for lead qualification, contact enrichment, and B2B database accuracy. Ensure clean data flows into your CRM and marketing automation platforms.
+						We use proprietary multi-step verification frameworks to eliminate data decay and ensure hygiene at scale. Our protocols validate lead qualification and contact enrichment flows into your CRM.
 					</p>
 					<div class="bg-slate/5 rounded-lg p-6 border border-slate-muted/20">
 						<h3 class="font-semibold text-navy mb-3">Typical Use Cases</h3>
@@ -89,10 +89,10 @@
 						<div class="w-14 h-14 bg-navy rounded-lg flex items-center justify-center mr-4">
 							<Shield class="w-7 h-7 text-white" />
 						</div>
-						<h2 class="heading-md text-navy">Trust & Safety Infrastructure</h2>
+						<h2 class="heading-md text-navy">Trust & Safety Architecture</h2>
 					</div>
 					<p class="text-lg text-slate-light mb-6 leading-relaxed">
-						24/7 content moderation and platform safety operations. Trained workforce teams enforce community guidelines, detect harmful content, and maintain brand safety at scale.
+						We deploy architected safety workflows to enforce community guidelines. Our systems detect harmful content and maintain brand safety through rigorous human-in-the-loop verification chains.
 					</p>
 					<div class="bg-slate/5 rounded-lg p-6 border border-slate-muted/20">
 						<h3 class="font-semibold text-navy mb-3">Typical Use Cases</h3>

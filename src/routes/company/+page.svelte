@@ -30,9 +30,8 @@
 			<h2 class="heading-lg text-navy mb-8">Who We Are</h2>
 			<div class="prose prose-lg max-w-none text-slate-light space-y-6">
 				<p class="leading-relaxed">
-					Founded to address the growing gap between automated data processing and human judgment
-					requirements, SolidusGrid operates as a trusted infrastructure provider for
-					data-intensive organizations.
+					Built for the Data-First Economy, SolidusGrid operates as a trusted infrastructure provider for
+					data-intensive organizations, bridging the gap between automated processing and human judgment.
 				</p>
 				<p class="leading-relaxed">
 					Our distributed workforce model combines rigorous quality protocols with geographic
