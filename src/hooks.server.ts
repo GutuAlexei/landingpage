@@ -1,5 +1,5 @@
 import { createServerClient } from '@supabase/ssr';
-import { type Handle, redirect } from '@sveltejs/kit';
+import { type Handle, redirect, error as kitError } from '@sveltejs/kit';
 import { env } from '$env/dynamic/public';
 import { verifySessionToken, type SessionPayload } from '$lib/server/jwt';
 
@@ -11,7 +11,28 @@ const PROTECTED_ROUTES = [
     { path: '/portal/resume', role: 'client' },
 ];
 
+const SUPABASE_URL = env.PUBLIC_SUPABASE_URL;
+const SUPABASE_ANON_KEY = env.PUBLIC_SUPABASE_ANON_KEY;
+
+function ensureSupabaseEnv(): { supabaseUrl: string; supabaseAnonKey: string } {
+    if (!SUPABASE_URL || !SUPABASE_ANON_KEY) {
+        console.error(
+            'Missing Supabase configuration. Set PUBLIC_SUPABASE_URL and PUBLIC_SUPABASE_ANON_KEY in your environment.'
+        );
+        throw kitError(
+            500,
+            'Supabase configuration missing. Please set PUBLIC_SUPABASE_URL and PUBLIC_SUPABASE_ANON_KEY.'
+        );
+    }
+
+    return {
+        supabaseUrl: SUPABASE_URL,
+        supabaseAnonKey: SUPABASE_ANON_KEY,
+    };
+}
+
 export const handle: Handle = async ({ event, resolve }) => {
+    const { supabaseUrl, supabaseAnonKey } = ensureSupabaseEnv();
     const sessionCookie = event.cookies.get('session_jwt');
     let sessionPayload: SessionPayload | null = null;
 
@@ -25,8 +46,8 @@ export const handle: Handle = async ({ event, resolve }) => {
 
     // 1. Initialize Supabase Server Client with Cookie Handling
     event.locals.supabase = createServerClient(
-        env.PUBLIC_SUPABASE_URL || '',
-        env.PUBLIC_SUPABASE_ANON_KEY || '',
+        supabaseUrl,
+        supabaseAnonKey,
         {
             cookies: {
                 getAll: () => event.cookies.getAll(),
