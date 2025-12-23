@@ -78,7 +78,12 @@
                                 {/if}
 								{app.status}
 							</div>
-                            <a href={app.resume_url} target="_blank" rel="noreferrer" class="text-sm text-slate-muted hover:text-white underline">
+                            <a
+                                href={`/portal/resume/${encodeURIComponent(app.resume_url)}`}
+                                target="_blank"
+                                rel="noreferrer"
+                                class="text-sm text-slate-muted hover:text-white underline"
+                            >
                                 View Resume
                             </a>
 						</div>

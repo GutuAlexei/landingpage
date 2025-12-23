@@ -7,7 +7,8 @@ import { verifySessionToken, type SessionPayload } from '$lib/server/jwt';
 const PROTECTED_ROUTES = [
     { path: '/dashboard', role: 'admin' },
     { path: '/portal/worker', role: 'specialist' },
-    { path: '/portal/candidate', role: 'client' } // 'client' or authenticated
+    { path: '/portal/candidate', role: 'client' }, // 'client' or authenticated
+    { path: '/portal/resume', role: 'client' },
 ];
 
 export const handle: Handle = async ({ event, resolve }) => {

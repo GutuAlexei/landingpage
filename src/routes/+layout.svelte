@@ -1,46 +1,57 @@
 <script lang="ts">
 	import '../app.css';
 	import { Shield, Database, Lock } from 'lucide-svelte';
+	import { page } from '$app/stores';
+	import { getRoleHome } from '$lib/utils/roleRedirect';
 
-	let { children } = $props();
+	let { children, data } = $props();
+
+	const hideLandingNav = $derived(
+		$page.url.pathname.startsWith('/portal') || $page.url.pathname.startsWith('/dashboard')
+	);
+
+	const navAccessHref = $derived(data?.user ? getRoleHome(data?.role) : '/login');
+	const navAccessLabel = $derived(data?.user ? 'Go to Portal' : 'Client Access');
 </script>
 
 <div class="min-h-screen flex flex-col">
 	<!-- Navbar -->
-	<nav class="bg-navy border-b border-slate-muted/10 sticky top-0 z-50">
-		<div class="container-base">
-			<div class="flex items-center justify-between h-16">
-				<!-- Logo -->
-				<a href="/" class="flex items-center space-x-2">
-					<div class="w-8 h-8 bg-blue-trust rounded flex items-center justify-center">
-						<Database class="w-5 h-5 text-white" />
+	{#if !hideLandingNav}
+		<nav class="bg-navy border-b border-slate-muted/10 sticky top-0 z-50">
+			<div class="container-base">
+				<div class="flex items-center justify-between h-16">
+					<!-- Logo -->
+					<a href="/" class="flex items-center space-x-2">
+						<div class="w-8 h-8 bg-blue-trust rounded flex items-center justify-center">
+							<Database class="w-5 h-5 text-white" />
+						</div>
+						<span class="text-white text-xl font-bold tracking-wide">SOLIDUSGRID</span>
+					</a>
+
+					<!-- Navigation Links -->
+					<div class="hidden md:flex items-center space-x-8">
+						<a href="/infrastructure" class="text-slate-muted hover:text-white transition-colors duration-200 font-medium">
+							Infrastructure
+						</a>
+						<a href="/company" class="text-slate-muted hover:text-white transition-colors duration-200 font-medium">
+							Company
+						</a>
+						<a href="/careers" class="text-slate-muted hover:text-white transition-colors duration-200 font-medium">
+							Careers
+						</a>
+						<a href={navAccessHref} class="btn-primary flex items-center justify-center">{navAccessLabel}</a>
 					</div>
-					<span class="text-white text-xl font-bold tracking-wide">SOLIDUSGRID</span>
-				</a>
 
-				<!-- Navigation Links -->
-				<div class="hidden md:flex items-center space-x-8">
-					<a href="/infrastructure" class="text-slate-muted hover:text-white transition-colors duration-200 font-medium">
-						Infrastructure
-					</a>
-					<a href="/company" class="text-slate-muted hover:text-white transition-colors duration-200 font-medium">
-						Company
-					</a>
-					<a href="/careers" class="text-slate-muted hover:text-white transition-colors duration-200 font-medium">
-						Careers
-					</a>
-					<a href="/login" class="btn-primary flex items-center justify-center">Client Access</a>
+					<!-- Mobile Menu Button -->
+					<button class="md:hidden text-white" aria-label="Toggle mobile menu">
+						<svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+							<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
+						</svg>
+					</button>
 				</div>
-
-				<!-- Mobile Menu Button -->
-				<button class="md:hidden text-white" aria-label="Toggle mobile menu">
-					<svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-						<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
-					</svg>
-				</button>
 			</div>
-		</div>
-	</nav>
+		</nav>
+	{/if}
 
 	<!-- Main Content -->
 	<main class="flex-grow">

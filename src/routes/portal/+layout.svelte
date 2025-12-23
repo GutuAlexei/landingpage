@@ -1,13 +1,25 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { supabase } from '$lib/supabaseClient';
-	import { Database, User, LogOut, LayoutDashboard, Briefcase } from 'lucide-svelte';
+	import { Database, LogOut } from 'lucide-svelte';
     import '../../app.css'; // Ensure tailwind is loaded
 
+	let { data, children } = $props();
 	let session = $state<any>(null);
     let userRole = $state('client'); // default
     let loading = $state(true);
-    let { data, children } = $props();
+
+    $effect(() => {
+        const sessionFromData = data?.session ?? null;
+        if (session === null && sessionFromData) {
+            session = sessionFromData;
+        }
+
+        const roleFromData = data?.role ?? null;
+        if (roleFromData && (userRole === 'client' || userRole === 'anon')) {
+            userRole = roleFromData;
+        }
+    });
 
 	onMount(async () => {
 		const { data: s } = await supabase.auth.getSession();
@@ -18,14 +30,15 @@
             return;
         }
 
-        // Fetch User Role
-        const { data: profile } = await supabase
-            .from('profiles')
-            .select('role')
-            .eq('id', session.user.id)
-            .single();
-        
-        if (profile) userRole = profile.role;
+        if (!userRole || userRole === 'anon') {
+            const { data: profile } = await supabase
+                .from('profiles')
+                .select('role')
+                .eq('id', session.user.id)
+                .single();
+
+            if (profile) userRole = profile.role;
+        }
         loading = false;
 	});
 
@@ -49,49 +62,52 @@
         </div>
     </div>
 {:else}
-    <div class="min-h-screen bg-slate flex">
-        <!-- Sidebar -->
-        <aside class="w-64 bg-navy border-r border-slate-muted/20 hidden md:flex flex-col">
-            <div class="p-6">
-                <a href="/" class="flex items-center space-x-2">
-					<div class="w-8 h-8 bg-blue-trust rounded flex items-center justify-center">
+    <div class="min-h-screen bg-slate flex flex-col">
+        <header class="bg-navy border-b border-slate-muted/20 sticky top-0 z-20">
+            <div class="container-base py-4 flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+                <div class="flex items-center space-x-3">
+                    <div class="w-8 h-8 bg-blue-trust rounded flex items-center justify-center">
 						<Database class="w-5 h-5 text-white" />
 					</div>
-					<span class="text-white text-lg font-bold tracking-wide">SOLIDUS</span>
-				</a>
+					<div>
+                        <span class="text-white font-bold block">SOLIDUS PORTAL</span>
+                        <span class="text-slate-muted text-xs uppercase tracking-wide">
+                            {userRole === 'client' ? 'Candidate Workspace' : 'Operational Workspace'}
+                        </span>
+                    </div>
+                </div>
+
+                <nav class="flex items-center gap-2 flex-wrap text-sm">
+                    {#if userRole === 'client'}
+                        <a href="/portal/candidate" class="px-3 py-1 rounded border border-transparent text-slate-light hover:text-white hover:border-white transition-colors">
+                            Candidate Portal
+                        </a>
+                    {/if}
+                    
+                    {#if userRole === 'specialist' || userRole === 'admin'}
+                        <a href="/portal/worker" class="px-3 py-1 rounded border border-transparent text-slate-light hover:text-white hover:border-white transition-colors">
+                            Worker Workspace
+                        </a>
+                    {/if}
+                </nav>
+
+                <div class="flex items-center gap-4">
+                    {#if session?.user?.email}
+                        <span class="text-slate-muted text-sm truncate max-w-[160px] md:max-w-none">{session.user.email}</span>
+                    {/if}
+                    <button
+                        onclick={handleSignOut}
+                        class="text-xs border border-slate-muted px-3 py-1 rounded text-slate-muted hover:text-white hover:border-white transition-colors flex items-center gap-2"
+                    >
+                        <LogOut class="w-4 h-4" />
+                        Disconnect
+                    </button>
+                </div>
             </div>
+        </header>
 
-            <nav class="flex-1 px-4 space-y-2 mt-4">
-                <a href="/portal/candidate" class="flex items-center px-4 py-3 text-slate-light hover:bg-slate-muted/10 hover:text-white rounded-lg transition-colors group">
-                    <User class="w-5 h-5 mr-3 group-hover:text-blue-trust" />
-                    Candidate Portal
-                </a>
-                
-                <a href="/portal/worker" class="flex items-center px-4 py-3 text-slate-light hover:bg-slate-muted/10 hover:text-white rounded-lg transition-colors group">
-                    <Briefcase class="w-5 h-5 mr-3 group-hover:text-green-400" />
-                    Worker Workspace
-                </a>
-            </nav>
-
-            <div class="p-4 border-t border-slate-muted/10">
-                <button onclick={handleSignOut} class="flex items-center w-full px-4 py-2 text-slate-muted hover:text-white transition-colors text-sm">
-                    <LogOut class="w-4 h-4 mr-2" />
-                    Sign Out
-                </button>
-            </div>
-        </aside>
-
-        <!-- Main Content -->
-        <main class="flex-1 overflow-y-auto">
-            <!-- Mobile Header -->
-            <header class="md:hidden bg-navy border-b border-slate-muted/20 p-4 flex justify-between items-center sticky top-0 z-20">
-                 <span class="text-white font-bold">SOLIDUS PORTAL</span>
-                 <button onclick={handleSignOut} class="text-slate-muted">
-                    <LogOut class="w-5 h-5" />
-                 </button>
-            </header>
-
-            <div class="p-6 md:p-12 max-w-5xl mx-auto">
+        <main class="flex-1">
+            <div class="container-base py-8">
                 {@render children()}
             </div>
         </main>
