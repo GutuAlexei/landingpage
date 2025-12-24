@@ -6,6 +6,7 @@ import yaml from 'js-yaml';
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const rootDir = resolve(__dirname, '..');
 const vercelDir = join(rootDir, '.vercel');
+const projectJsonPath = join(vercelDir, 'project.json');
 const envConfigPath = join(rootDir, 'env.config.yml');
 let stageDefaults = {};
 
@@ -55,18 +56,38 @@ function optionalEnv(key, fallbackKeys = []) {
 	return undefined;
 }
 
-function writeProjectJson() {
+function ensureProjectSettings() {
+	if (!existsSync(projectJsonPath)) {
+		throw new Error(
+			'Missing .vercel/project.json. Run `vercel pull --yes --environment=production` before running this script.'
+		);
+	}
+
+	let existingConfig = {};
+	try {
+		existingConfig = JSON.parse(readFileSync(projectJsonPath, 'utf8')) ?? {};
+	} catch (error) {
+		throw new Error(`Unable to read existing project settings: ${error.message}`);
+	}
+
+	if (!existingConfig.settings) {
+		throw new Error(
+			'Invalid .vercel/project.json (missing settings). Run `vercel pull --yes --environment=production` before running this script.'
+		);
+	}
+
 	const projectId = requireEnv('VERCEL_PROJECT_ID');
 	const orgId = requireEnv('VERCEL_ORG_ID');
-	const projectName = optionalEnv('VERCEL_PROJECT_NAME') ?? 'solidusgrid';
+	const projectName = optionalEnv('VERCEL_PROJECT_NAME') ?? existingConfig.projectName ?? 'solidusgrid';
 
 	const projectConfig = {
+		...existingConfig,
 		projectId,
 		orgId,
 		projectName
 	};
 
-	writeFileSync(join(vercelDir, 'project.json'), JSON.stringify(projectConfig), 'utf8');
+	writeFileSync(projectJsonPath, JSON.stringify(projectConfig, null, 2), 'utf8');
 }
 
 function writeEnvFile() {
@@ -107,7 +128,7 @@ function writeEnvFile() {
 
 try {
 	ensureDir(vercelDir);
-	writeProjectJson();
+	ensureProjectSettings();
 	writeEnvFile();
 	console.log('Vercel project and environment files generated from CI variables.');
 } catch (error) {
