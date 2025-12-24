@@ -27,11 +27,3 @@ export function getPortalUrlForRole(role: string | null | undefined, config: Por
 	if (role === 'specialist') return config.worker;
 	return config.candidate;
 }
-
-export function getPortalHost(url: string) {
-	try {
-		return new URL(url).hostname;
-	} catch {
-		return url.replace(/^https?:\/\//, '').split('/')[0];
-	}
-}

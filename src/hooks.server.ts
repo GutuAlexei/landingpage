@@ -2,14 +2,14 @@ import { createServerClient } from '@supabase/ssr';
 import { type Handle, redirect, error as kitError } from '@sveltejs/kit';
 import { env } from '$env/dynamic/public';
 import { verifySessionToken, type SessionPayload } from '$lib/server/jwt';
-import { getPortalHost, getPortalUrlForRole, type PortalRole } from '$lib/utils/portalConfig';
+import { getPortalUrlForRole, type PortalRole } from '$lib/utils/portalConfig';
 import { serverPortalConfig } from '$lib/utils/portalConfig.server';
 
 // Define protected routes and their required roles
 const PROTECTED_ROUTES = [
     { path: '/dashboard', role: 'admin' },
     { path: '/portal/worker', role: 'specialist' },
-    { path: '/portal/candidate', role: 'client' }, // 'client' or authenticated
+    { path: '/portal/candidate', role: 'client' }, // client-only section
     { path: '/portal/resume', role: 'client' },
 ];
 
@@ -20,22 +20,6 @@ const SUPABASE_ANON_KEY = env.PUBLIC_SUPABASE_ANON_KEY;
 
 const toPortalRole = (role: string | null | undefined): PortalRole =>
     role === 'admin' ? 'admin' : role === 'specialist' ? 'specialist' : 'client';
-
-const siteHost = getPortalHost(portalConfig.site);
-const roleHostMap: Record<PortalRole, string> = {
-    admin: getPortalHost(portalConfig.admin),
-    specialist: getPortalHost(portalConfig.worker),
-    client: getPortalHost(portalConfig.candidate),
-};
-
-const HOST_ROLE_MAP: Record<string, PortalRole> = {};
-Object.entries(roleHostMap).forEach(([role, host]) => {
-    if (host && host !== siteHost) {
-        HOST_ROLE_MAP[host] = role as PortalRole;
-    }
-});
-
-const HOST_LOGIN_URL = `${portalConfig.site}/login`;
 
 function ensureSupabaseEnv(): { supabaseUrl: string; supabaseAnonKey: string } {
     if (!SUPABASE_URL || !SUPABASE_ANON_KEY) {
@@ -109,24 +93,6 @@ export const handle: Handle = async ({ event, resolve }) => {
         sessionPayload = null;
     }
 
-    const portalRequirement = HOST_ROLE_MAP[event.url.hostname];
-    if (portalRequirement) {
-        if (!user) {
-            throw redirect(303, HOST_LOGIN_URL);
-        }
-
-        const currentRole = event.locals.role;
-        const allowed =
-            (portalRequirement === 'client' && currentRole === 'client') ||
-            (portalRequirement === 'specialist' && (currentRole === 'specialist' || currentRole === 'admin')) ||
-            (portalRequirement === 'admin' && currentRole === 'admin');
-
-        if (!allowed) {
-            const destination = getPortalUrlForRole(toPortalRole(currentRole), portalConfig);
-            throw redirect(303, destination);
-        }
-    }
-
     // 4. Enforce Permissions on Protected Routes
     const path = event.url.pathname;
     const protection = PROTECTED_ROUTES.find(r => path.startsWith(r.path));
@@ -134,16 +100,17 @@ export const handle: Handle = async ({ event, resolve }) => {
     if (protection) {
         if (!user) {
             // Not logged in
-            throw redirect(303, portalRequirement ? HOST_LOGIN_URL : '/login');
+            throw redirect(303, '/login');
         }
 
-        if (protection.role === 'admin' && event.locals.role !== 'admin') {
-            const destination = getPortalUrlForRole(toPortalRole(event.locals.role), portalConfig);
-            throw redirect(303, destination);
-        }
+        const currentRole = event.locals.role;
+        const allowed =
+            (protection.role === 'client' && currentRole === 'client') ||
+            (protection.role === 'specialist' && (currentRole === 'specialist' || currentRole === 'admin')) ||
+            (protection.role === 'admin' && currentRole === 'admin');
 
-        if (protection.role === 'specialist' && event.locals.role !== 'specialist' && event.locals.role !== 'admin') {
-            const destination = getPortalUrlForRole(toPortalRole(event.locals.role), portalConfig);
+        if (!allowed) {
+            const destination = getPortalUrlForRole(toPortalRole(currentRole), portalConfig);
             throw redirect(303, destination);
         }
     }

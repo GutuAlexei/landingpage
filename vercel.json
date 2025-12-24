@@ -8,41 +8,10 @@
         "SMTP_PORT": "587",
         "SMTP_SECURE": "false",
         "SMTP_USER": "octavianc92@gmail.com",
+        "SMTP_NOTIFICATION_TO": "operations@solidusgrid.com",
         "PUBLIC_SITE_URL": "https://solidusgrid.com",
-        "PUBLIC_ADMIN_URL": "https://admin.solidusgrid.com",
-        "PUBLIC_WORKER_URL": "https://worker.solidusgrid.com",
-        "PUBLIC_CANDIDATE_URL": "https://candidate.solidusgrid.com"
-    },
-    "rewrites": [
-        {
-            "source": "/",
-            "has": [
-                {
-                    "type": "host",
-                    "value": "admin.solidusgrid.com"
-                }
-            ],
-            "destination": "/dashboard"
-        },
-        {
-            "source": "/",
-            "has": [
-                {
-                    "type": "host",
-                    "value": "candidate.solidusgrid.com"
-                }
-            ],
-            "destination": "/portal/candidate"
-        },
-        {
-            "source": "/",
-            "has": [
-                {
-                    "type": "host",
-                    "value": "worker.solidusgrid.com"
-                }
-            ],
-            "destination": "/portal/worker"
-        }
-    ]
+        "PUBLIC_ADMIN_URL": "https://solidusgrid.com/dashboard",
+        "PUBLIC_WORKER_URL": "https://solidusgrid.com/portal/worker",
+        "PUBLIC_CANDIDATE_URL": "https://solidusgrid.com/portal/candidate"
+    }
 }
