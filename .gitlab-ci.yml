@@ -28,6 +28,7 @@ deploy_production:
   script:
     - npm ci
     - npm install --global vercel
+    - node scripts/sync-vercel-env.js production
     # Pull project metadata (env will be overridden next)
     - vercel pull --yes --environment=production --token=$VERCEL_TOKEN
     - node scripts/setup-vercel-env.js
