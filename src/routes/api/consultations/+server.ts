@@ -26,7 +26,7 @@ export const POST: RequestHandler = async ({ request }) => {
 		});
 	} catch (error) {
 		console.error('Consultation insert failed', error);
-		return json({ error: 'Unable to save consultation request.' }, { status: 500 });
+		return json({ success: false, error: 'Unable to save consultation request.' }, { status: 200 });
 	}
 
 	try {
@@ -39,7 +39,13 @@ export const POST: RequestHandler = async ({ request }) => {
 		});
 	} catch (err) {
 		console.error('Consultation notification failed', err);
-		return json({ error: 'We saved your request but could not send a confirmation email. Please try again.' }, { status: 502 });
+		return json(
+			{
+				success: false,
+				error: 'We saved your request but could not send a confirmation email. Please try again.'
+			},
+			{ status: 200 }
+		);
 	}
 
 	return json({ success: true });
