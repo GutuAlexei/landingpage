@@ -8,6 +8,10 @@ variables:
   SMTP_USER: "octavianc92@gmail.com"
   PUBLIC_SUPABASE_URL: "https://nuedgsaotaaxszmvewkg.supabase.co"
   PUBLIC_SUPABASE_ANON_KEY: "sb_publishable_5yKVn7NQgHBz6atlUbe08Q_if5kw9Z2"
+  PUBLIC_SITE_URL: "https://solidusgrid.com"
+  PUBLIC_ADMIN_URL: "https://admin.solidusgrid.com"
+  PUBLIC_WORKER_URL: "https://worker.solidusgrid.com"
+  PUBLIC_CANDIDATE_URL: "https://candidate.solidusgrid.com"
   JWT_SECRET: "f368b3d5b5ff29d10784b10470465f49af819b78e55822846df49fdac117f618"
 
 stages:

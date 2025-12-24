@@ -1,10 +1,13 @@
 <script lang="ts">
 	import { supabase } from '$lib/supabaseClient';
 	import { Database, Lock, Loader2 } from 'lucide-svelte';
+	import { getPortalUrlForRole } from '$lib/utils/portalConfig';
+	import { clientPortalConfig } from '$lib/utils/portalConfig.client';
 	
 	let loading = false;
 	let email = '';
 	let password = '';
+	let rememberMe = true;
 	let message = '';
 	
 	const handleLogin = async (event: SubmitEvent) => {
@@ -18,7 +21,7 @@
 				headers: {
 					'Content-Type': 'application/json'
 				},
-				body: JSON.stringify({ email, password })
+				body: JSON.stringify({ email, password, remember: rememberMe })
 			});
 
 			const result = await response.json();
@@ -29,15 +32,8 @@
 			}
 
 			const role = result?.role || 'client';
-
-			let redirectPath = '/portal/candidate';
-			if (role === 'admin') {
-				redirectPath = '/dashboard';
-			} else if (role === 'specialist') {
-				redirectPath = '/portal/worker';
-			}
-
-			window.location.href = redirectPath;
+			const destination = getPortalUrlForRole(role, clientPortalConfig);
+			window.location.href = destination;
 		} catch (error) {
 			console.error('Login Error:', error);
 			message = 'Unable to reach authentication server. Please try again.';
@@ -110,7 +106,7 @@
 
 			<div class="flex items-center justify-between">
 				<div class="flex items-center">
-					<input id="remember-me" name="remember-me" type="checkbox" class="h-4 w-4 text-blue-trust focus:ring-blue-trust border-gray-300 rounded">
+					<input id="remember-me" name="remember-me" type="checkbox" bind:checked={rememberMe} class="h-4 w-4 text-blue-trust focus:ring-blue-trust border-gray-300 rounded">
 					<label for="remember-me" class="ml-2 block text-sm text-slate-muted">
 						Remember me
 					</label>

@@ -1,22 +1,13 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
-	import { supabase } from '$lib/supabaseClient';
 	import { FileText, CheckCircle, Clock, XCircle, Loader2 } from 'lucide-svelte';
 
 	let applications = $state<any[]>([]);
 	let loading = $state(true);
-    
-    let { data } = $props();
-	onMount(async () => {
-		if (data.session) {
-			const { data: dbData, error } = await supabase
-				.from('job_applications')
-				.select('*')
-				.eq('email', data.session.user.email)
-				.order('created_at', { ascending: false });
-			
-			if (dbData) applications = dbData;
-		}
+
+	let { data } = $props();
+
+	$effect(() => {
+		applications = data?.applications ?? [];
 		loading = false;
 	});
 

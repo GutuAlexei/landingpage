@@ -7,6 +7,42 @@
         "SMTP_HOST": "smtp.gmail.com",
         "SMTP_PORT": "587",
         "SMTP_SECURE": "false",
-        "SMTP_USER": "octavianc92@gmail.com"
-    }
+        "SMTP_USER": "octavianc92@gmail.com",
+        "PUBLIC_SITE_URL": "https://solidusgrid.com",
+        "PUBLIC_ADMIN_URL": "https://admin.solidusgrid.com",
+        "PUBLIC_WORKER_URL": "https://worker.solidusgrid.com",
+        "PUBLIC_CANDIDATE_URL": "https://candidate.solidusgrid.com"
+    },
+    "rewrites": [
+        {
+            "source": "/",
+            "has": [
+                {
+                    "type": "host",
+                    "value": "admin.solidusgrid.com"
+                }
+            ],
+            "destination": "/dashboard"
+        },
+        {
+            "source": "/",
+            "has": [
+                {
+                    "type": "host",
+                    "value": "candidate.solidusgrid.com"
+                }
+            ],
+            "destination": "/portal/candidate"
+        },
+        {
+            "source": "/",
+            "has": [
+                {
+                    "type": "host",
+                    "value": "worker.solidusgrid.com"
+                }
+            ],
+            "destination": "/portal/worker"
+        }
+    ]
 }

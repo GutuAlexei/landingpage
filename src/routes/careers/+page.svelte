@@ -5,51 +5,27 @@
 
 	interface JobListing {
 		title: string;
-		department: string;
-		location: string;
-		type: string;
-		description: string;
+		department: string | null;
+		location: string | null;
+		employment_type: string | null;
+		description: string | null;
 	}
 
-	const jobs: JobListing[] = [
-		{
-			title: 'Operations Analyst - Certification Program',
-			department: 'Infrastructure Operations',
-			location: 'London, UK / Remote',
-			type: 'Full-time',
-			description:
-				'Support our global data validation infrastructure. Monitor quality metrics, coordinate with client technical teams, and contribute to operational process improvement.'
-		},
-		{
-			title: 'Quality Assurance Lead',
-			department: 'Trust & Safety',
-			location: 'Remote (UK timezone)',
-			type: 'Full-time',
-			description:
-				'Oversee quality protocols for our content moderation and safety workflows. Develop consensus mechanisms and calibration procedures for distributed verification teams.'
-		},
-		{
-			title: 'Data Annotation Specialist',
-			department: 'AI Training Infrastructure',
-			location: 'Remote',
-			type: 'Contract / Full-time',
-			description:
-				'Join our expert annotator pool working on RLHF and machine learning training datasets. Requires domain expertise in medical, legal, or financial domains.'
-		}
-	];
+	let { data } = $props();
+	const jobs: JobListing[] = $derived((data?.jobs ?? []) as JobListing[]);
 
 	// Application Modal State
-	let showModal = false;
-	let selectedJob = '';
-	let isSubmitting = false;
-	let submitStatus: 'idle' | 'success' | 'error' = 'idle';
-	let submitError = '';
+	let showModal = $state(false);
+	let selectedJob = $state('');
+	let isSubmitting = $state(false);
+	let submitStatus = $state<'idle' | 'success' | 'error'>('idle');
+	let submitError = $state('');
 
 	// Form Fields
-	let formName = '';
-	let formEmail = '';
-	let formLinkedin = '';
-	let formFile: File | null = null;
+	let formName = $state('');
+	let formEmail = $state('');
+	let formLinkedin = $state('');
+	let formFile = $state<File | null>(null);
 
 	function openApplicationModal(jobTitle: string) {
 		selectedJob = jobTitle;
@@ -217,34 +193,46 @@
 			</p>
 
 			<div class="space-y-6">
-				{#each jobs as job}
-					<div class="bg-navy border border-slate-muted/20 rounded-lg p-6 hover:border-blue-trust/40 transition-all duration-300 group">
-						<div class="flex flex-col md:flex-row md:items-start md:justify-between mb-4">
-							<div>
-								<h3 class="text-2xl font-bold text-white mb-2 group-hover:text-blue-trust transition-colors">
-									{job.title}
-								</h3>
-								<div class="text-slate-muted">{job.department}</div>
+				{#if jobs.length}
+					{#each jobs as job}
+						<div class="bg-navy border border-slate-muted/20 rounded-lg p-6 hover:border-blue-trust/40 transition-all duration-300 group">
+							<div class="flex flex-col md:flex-row md:items-start md:justify-between mb-4">
+								<div>
+									<h3 class="text-2xl font-bold text-white mb-2 group-hover:text-blue-trust transition-colors">
+										{job.title}
+									</h3>
+									<div class="text-slate-muted">{job.department}</div>
+								</div>
+								<div class="mt-4 md:mt-0">
+									<button
+										type="button"
+										class="btn-primary"
+										onclick={() => openApplicationModal(job.title ?? 'Open Role')}
+									>
+										Apply Now
+									</button>
+								</div>
 							</div>
-							<div class="mt-4 md:mt-0">
-								<button class="btn-primary" onclick={() => openApplicationModal(job.title)}>Apply Now</button>
-							</div>
-						</div>
 
-						<div class="flex flex-wrap gap-4 mb-4 text-sm">
-							<div class="flex items-center text-slate-muted">
-								<MapPin class="w-4 h-4 mr-1.5" />
-								<span>{job.location}</span>
+							<div class="flex flex-wrap gap-4 mb-4 text-sm">
+								<div class="flex items-center text-slate-muted">
+									<MapPin class="w-4 h-4 mr-1.5" />
+									<span>{job.location}</span>
+								</div>
+								<div class="flex items-center text-slate-muted">
+									<Clock class="w-4 h-4 mr-1.5" />
+									<span>{job.employment_type ?? 'Full-time'}</span>
+								</div>
 							</div>
-							<div class="flex items-center text-slate-muted">
-								<Clock class="w-4 h-4 mr-1.5" />
-								<span>{job.type}</span>
-							</div>
-						</div>
 
-						<p class="text-slate-muted leading-relaxed">{job.description}</p>
+							<p class="text-slate-muted leading-relaxed">{job.description}</p>
+						</div>
+					{/each}
+				{:else}
+					<div class="text-center text-slate-muted bg-navy border border-dashed border-slate-muted/20 rounded-lg p-8">
+						We're not hiring for new roles right now. Check back soon or submit a general application below.
 					</div>
-				{/each}
+				{/if}
 			</div>
 		</div>
 	</div>
@@ -298,7 +286,13 @@
 			<p class="text-xl text-slate-muted mb-8">
 				We're always looking for talented individuals to join our growing infrastructure team. Send us your CV and we'll keep you in mind for future openings.
 			</p>
-			<button class="btn-primary text-lg px-8 py-3" onclick={() => openApplicationModal('General Application')}>Submit General Application</button>
+			<button
+				type="button"
+				class="btn-primary text-lg px-8 py-3"
+				onclick={() => openApplicationModal('General Application')}
+			>
+				Submit General Application
+			</button>
 		</div>
 	</div>
 </section>
@@ -309,7 +303,7 @@
 	<div class="bg-navy border border-slate-muted/20 w-full max-w-lg rounded-lg shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
 		<div class="p-6 border-b border-slate-muted/20 flex justify-between items-center bg-navy-light">
 			<h3 class="text-xl font-bold text-white">Apply: {selectedJob}</h3>
-			<button onclick={() => showModal = false} class="text-slate-muted hover:text-white transition-colors">
+			<button onclick={() => (showModal = false)} class="text-slate-muted hover:text-white transition-colors">
 				<X class="w-6 h-6" />
 			</button>
 		</div>
@@ -322,7 +316,7 @@
 					</div>
 					<h4 class="text-xl font-bold text-white mb-2">Application Received</h4>
 					<p class="text-slate-muted mb-6">We have successfully recorded your details and resume. Our recruitment team will review your profile shortly.</p>
-					<button class="btn-primary w-full" onclick={() => showModal = false}>Close</button>
+					<button class="btn-primary w-full" onclick={() => (showModal = false)}>Close</button>
 				</div>
 			{:else}
 				<form onsubmit={handleApplicationSubmit} class="space-y-4">

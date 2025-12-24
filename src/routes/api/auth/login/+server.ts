@@ -4,7 +4,7 @@ import { createSessionToken } from '$lib/server/jwt';
 import { dev } from '$app/environment';
 
 export const POST: RequestHandler = async ({ request, locals, cookies }) => {
-    const { email, password } = await request.json().catch(() => ({}));
+    const { email, password, remember = false } = await request.json().catch(() => ({}));
 
     if (!email || !password) {
         return json(
@@ -53,17 +53,21 @@ export const POST: RequestHandler = async ({ request, locals, cookies }) => {
         );
     }
 
-    cookies.set(
-        'session_jwt',
-        token,
-        {
-            httpOnly: true,
-            sameSite: 'lax',
-            secure: !dev,
-            path: '/',
-            maxAge: 60 * 60 * 24,
-        }
-    );
+    if (remember) {
+        cookies.set(
+            'session_jwt',
+            token,
+            {
+                httpOnly: true,
+                sameSite: 'lax',
+                secure: !dev,
+                path: '/',
+                maxAge: 60 * 60 * 24,
+            }
+        );
+    } else {
+        cookies.delete('session_jwt', { path: '/' });
+    }
 
     return json({
         user: { id: user.id, email: user.email },

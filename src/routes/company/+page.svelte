@@ -120,7 +120,6 @@
 				Discuss your data validation, content moderation, or AI training requirements with our
 				technical team.
 			</p>
-			<button class="btn-primary text-lg px-8 py-3">Request Consultation</button>
 		</div>
 	</div>
 </section>

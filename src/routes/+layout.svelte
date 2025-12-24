@@ -2,7 +2,8 @@
 	import '../app.css';
 	import { Shield, Database, Lock } from 'lucide-svelte';
 	import { page } from '$app/stores';
-	import { getRoleHome } from '$lib/utils/roleRedirect';
+	import { getPortalUrlForRole } from '$lib/utils/portalConfig';
+	import { clientPortalConfig } from '$lib/utils/portalConfig.client';
 
 	let { children, data } = $props();
 
@@ -10,7 +11,12 @@
 		$page.url.pathname.startsWith('/portal') || $page.url.pathname.startsWith('/dashboard')
 	);
 
-	const navAccessHref = $derived(data?.user ? getRoleHome(data?.role) : '/login');
+	const toPortalRole = (role: string | null | undefined) =>
+		role === 'admin' ? 'admin' : role === 'specialist' ? 'specialist' : 'client';
+
+	const navAccessHref = $derived(
+		data?.user ? getPortalUrlForRole(toPortalRole(data?.role), clientPortalConfig) : '/login'
+	);
 	const navAccessLabel = $derived(data?.user ? 'Go to Portal' : 'Client Access');
 </script>
 
@@ -30,13 +36,13 @@
 
 					<!-- Navigation Links -->
 					<div class="hidden md:flex items-center space-x-8">
-						<a href="/infrastructure" class="text-slate-muted hover:text-white transition-colors duration-200 font-medium">
+						<a href="/infrastructure" class={`nav-link ${$page.url.pathname.startsWith('/infrastructure') ? 'nav-link-active' : ''}`}>
 							Infrastructure
 						</a>
-						<a href="/company" class="text-slate-muted hover:text-white transition-colors duration-200 font-medium">
+						<a href="/company" class={`nav-link ${$page.url.pathname.startsWith('/company') ? 'nav-link-active' : ''}`}>
 							Company
 						</a>
-						<a href="/careers" class="text-slate-muted hover:text-white transition-colors duration-200 font-medium">
+						<a href="/careers" class={`nav-link ${$page.url.pathname.startsWith('/careers') ? 'nav-link-active' : ''}`}>
 							Careers
 						</a>
 						<a href={navAccessHref} class="btn-primary flex items-center justify-center">{navAccessLabel}</a>

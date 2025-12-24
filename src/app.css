@@ -5,6 +5,10 @@
 @tailwind utilities;
 
 @layer base {
+	html {
+		scroll-behavior: smooth;
+	}
+
 	body {
 		@apply bg-white text-slate-light font-sans antialiased;
 	}
@@ -33,6 +37,18 @@
 
 	.card {
 		@apply bg-white border border-slate-muted/20 rounded-lg p-6 hover:shadow-lg transition-shadow duration-300;
+	}
+
+	.nav-link {
+		@apply text-slate-muted font-medium transition-colors duration-200 pb-1 border-b-2 border-transparent;
+	}
+
+	.nav-link:hover {
+		@apply text-white border-slate-muted/50;
+	}
+
+	.nav-link-active {
+		@apply text-white border-blue-trust;
 	}
 
 	.heading-xl {

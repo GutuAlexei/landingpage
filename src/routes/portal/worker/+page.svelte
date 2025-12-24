@@ -1,26 +1,29 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { supabase } from '$lib/supabaseClient';
 	import { CheckSquare, DollarSign, Clock, AlertCircle } from 'lucide-svelte';
 
 	let tasks = $state<any[]>([]);
 	let loading = $state(true);
-    
-	let { data } = $props();
-
-
-	// Mock data for demonstration if DB is empty
-	const mockTasks = [
-		{ id: 1, title: 'Verify Business Entity: TechFlow Ltd', description: "Check Companies House for active status and verify registered address matches CRM.", reward: 0.50, status: 'pending', deadline: '2h remaining' },
-		{ id: 2, title: 'Sentiment Analysis: Batch #492', description: "Classify 50 user comments as Positive, Negative, or Neutral.", reward: 1.20, status: 'in_progress', deadline: '4h remaining' },
-		{ id: 3, title: 'Image Segmentation: Street Assets', description: "Outline vehicles and pedestrians in the provided dataset (10 images).", reward: 2.50, status: 'completed', deadline: 'Done' }
-	];
+	let totalBalance = $state('0.00');
+	let errorMessage = $state('');
 
 	onMount(async () => {
-        // In real app: fetch from supabase 'worker_tasks' table
-        // For demo: verify role then show mock
-		loading = false;
-        tasks = mockTasks; 
+		loading = true;
+		errorMessage = '';
+		try {
+			const response = await fetch('/api/portal/worker');
+			if (!response.ok) {
+				throw new Error('Unable to load tasks');
+			}
+			const payload = await response.json();
+			tasks = payload.tasks ?? [];
+			totalBalance = payload.summary?.balance_display ?? '0.00';
+		} catch (error) {
+			console.error('Failed to load worker data', error);
+			errorMessage = 'Unable to load your workspace data right now.';
+		} finally {
+			loading = false;
+		}
 	});
 </script>
 
@@ -35,7 +38,7 @@
             <span class="text-xs text-slate-muted uppercase tracking-wider">Current Balance</span>
             <span class="text-xl font-bold text-green-400 flex items-center">
                 <DollarSign class="w-4 h-4 mr-0.5" />
-                24.50
+                {totalBalance}
             </span>
         </div>
 	</div>
@@ -47,47 +50,61 @@
             Available Tasks
         </h2>
         
-        <div class="grid gap-4">
-            {#each tasks as task}
-                <div class="bg-navy p-6 rounded-lg border border-slate-muted/20 hover:border-blue-trust/30 transition-all group relative overflow-hidden">
-                    <div class="absolute top-0 right-0 p-4">
-                         <span class={`text-xs font-bold px-2 py-1 rounded uppercase tracking-wide ${
-                            task.status === 'completed' ? 'bg-green-500/10 text-green-400' : 
-                            task.status === 'in_progress' ? 'bg-blue-500/10 text-blue-trust' : 
-                            'bg-slate-700/50 text-slate-muted'
-                        }`}>
-                            {task.status.replace('_', ' ')}
-                        </span>
-                    </div>
-
-                    <div class="pr-12">
-                         <h3 class="text-lg font-bold text-white mb-2">{task.title}</h3>
-                         <p class="text-slate-light text-sm mb-4 max-w-2xl">{task.description}</p>
-                    </div>
-
-                    <div class="flex items-center justify-between pt-4 border-t border-slate-muted/10">
-                        <div class="flex items-center gap-4 text-sm">
-                            <span class="flex items-center text-green-400 font-medium">
-                                <DollarSign class="w-4 h-4 mr-1" />
-                                {task.reward.toFixed(2)}
-                            </span>
-                            <span class="flex items-center text-slate-muted">
-                                <Clock class="w-4 h-4 mr-1.5" />
-                                {task.deadline}
+        {#if loading}
+            <div class="bg-navy p-8 rounded-lg border border-slate-muted/20 flex justify-center">
+                <span class="text-slate-muted text-sm">Loading your tasks...</span>
+            </div>
+        {:else if errorMessage}
+            <div class="bg-red-900/30 border border-red-500/40 text-red-200 text-sm p-4 rounded-lg">
+                {errorMessage}
+            </div>
+        {:else if tasks.length === 0}
+            <div class="bg-navy p-8 rounded-lg border border-slate-muted/20 text-center">
+                <p class="text-slate-muted">No tasks assigned yet. Check back soon.</p>
+            </div>
+        {:else}
+            <div class="grid gap-4">
+                {#each tasks as task}
+                    <div class="bg-navy p-6 rounded-lg border border-slate-muted/20 hover:border-blue-trust/30 transition-all group relative overflow-hidden">
+                        <div class="absolute top-0 right-0 p-4">
+                            <span class={`text-xs font-bold px-2 py-1 rounded uppercase tracking-wide ${
+                                task.status === 'completed' ? 'bg-green-500/10 text-green-400' : 
+                                task.status === 'in_progress' ? 'bg-blue-500/10 text-blue-trust' : 
+                                'bg-slate-700/50 text-slate-muted'
+                            }`}>
+                                {task.status?.replace('_', ' ')}
                             </span>
                         </div>
-                        
-                        {#if task.status === 'pending'}
-                            <button class="btn-primary text-sm px-4 py-1.5">Start Task</button>
-                        {:else if task.status === 'in_progress'}
-                             <button class="bg-blue-trust text-white text-sm px-4 py-1.5 rounded font-medium hover:bg-blue-600 transition-colors">Resume</button>
-                        {:else}
-                             <span class="text-slate-muted text-sm italic">Archived</span>
-                        {/if}
+
+                        <div class="pr-12">
+                            <h3 class="text-lg font-bold text-white mb-2">{task.title}</h3>
+                            <p class="text-slate-light text-sm mb-4 max-w-2xl">{task.description}</p>
+                        </div>
+
+                        <div class="flex items-center justify-between pt-4 border-t border-slate-muted/10">
+                            <div class="flex items-center gap-4 text-sm">
+                                <span class="flex items-center text-green-400 font-medium">
+                                    <DollarSign class="w-4 h-4 mr-1" />
+                                    {task.reward_display}
+                                </span>
+                                <span class="flex items-center text-slate-muted">
+                                    <Clock class="w-4 h-4 mr-1.5" />
+                                    {task.deadline_display}
+                                </span>
+                            </div>
+                            
+                            {#if task.status === 'pending'}
+                                <button class="btn-primary text-sm px-4 py-1.5">Start Task</button>
+                            {:else if task.status === 'in_progress'}
+                                <button class="bg-blue-trust text-white text-sm px-4 py-1.5 rounded font-medium hover:bg-blue-600 transition-colors">Resume</button>
+                            {:else}
+                                <span class="text-slate-muted text-sm italic">Archived</span>
+                            {/if}
+                        </div>
                     </div>
-                </div>
-            {/each}
-        </div>
+                {/each}
+            </div>
+        {/if}
     </div>
     
     <!-- Guidelines Warning -->
