@@ -160,9 +160,6 @@ $effect(() => {
 					System Status: Operational Capacity: High Availability
 				</span>
 			</p>
-			<div class="flex justify-center">
-				<a href="#consultation" class="btn-primary text-lg px-10 py-3">Request Infrastructure</a>
-			</div>
 		</div>
 	</div>
 </section>

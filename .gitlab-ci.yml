@@ -1,19 +1,6 @@
 default:
   image: node:20
 
-variables:
-  SMTP_HOST: "smtp.gmail.com"
-  SMTP_PORT: "587"
-  SMTP_SECURE: "false"
-  SMTP_USER: "octavianc92@gmail.com"
-  PUBLIC_SUPABASE_URL: "https://nuedgsaotaaxszmvewkg.supabase.co"
-  PUBLIC_SUPABASE_ANON_KEY: "sb_publishable_5yKVn7NQgHBz6atlUbe08Q_if5kw9Z2"
-  PUBLIC_SITE_URL: "https://solidusgrid.com"
-  PUBLIC_ADMIN_URL: "https://solidusgrid.com/dashboard"
-  PUBLIC_WORKER_URL: "https://solidusgrid.com/portal/worker"
-  PUBLIC_CANDIDATE_URL: "https://solidusgrid.com/portal/candidate"
-  JWT_SECRET: "f368b3d5b5ff29d10784b10470465f49af819b78e55822846df49fdac117f618"
-
 stages:
   - build
   - deploy
@@ -39,10 +26,9 @@ deploy_production:
     - main
   when: manual
   script:
+    - npm ci
     - npm install --global vercel
-    # Pull Vercel Environment Information
-    - vercel pull --yes --environment=production --token=$VERCEL_TOKEN
-    # Build Artifacts (Vercel Build)
+    - node scripts/setup-vercel-env.js
     - vercel build --prod --token=$VERCEL_TOKEN
     # Deploy to Vercel
     - vercel deploy --prebuilt --prod --token=$VERCEL_TOKEN

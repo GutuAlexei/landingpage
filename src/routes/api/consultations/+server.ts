@@ -17,19 +17,6 @@ export const POST: RequestHandler = async ({ request }) => {
 	const preferredTimes = timeslots.join(' | ');
 
 	try {
-		await createConsultationRequest({
-			contact_name: name,
-			contact_email: email,
-			company_name: company,
-			project_scope: project_scope,
-			preferred_times: preferredTimes
-		});
-	} catch (error) {
-		console.error('Consultation insert failed', error);
-		return json({ success: false, error: 'Unable to save consultation request.' }, { status: 200 });
-	}
-
-	try {
 		await sendConsultationNotification({
 			name,
 			email,
@@ -40,12 +27,22 @@ export const POST: RequestHandler = async ({ request }) => {
 	} catch (err) {
 		console.error('Consultation notification failed', err);
 		return json(
-			{
-				success: false,
-				error: 'We saved your request but could not send a confirmation email. Please try again.'
-			},
-			{ status: 200 }
+			{ success: false, error: 'Unable to send consultation email. Please try again shortly.' },
+			{ status: 502 }
 		);
+	}
+
+	try {
+		await createConsultationRequest({
+			contact_name: name,
+			contact_email: email,
+			company_name: company,
+			project_scope: project_scope,
+			preferred_times: preferredTimes
+		});
+	} catch (error) {
+		console.error('Consultation insert failed', error);
+		return json({ success: false, error: 'Unable to save consultation request.' }, { status: 500 });
 	}
 
 	return json({ success: true });

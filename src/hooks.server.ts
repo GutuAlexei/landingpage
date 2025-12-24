@@ -67,6 +67,18 @@ export const handle: Handle = async ({ event, resolve }) => {
         }
     );
 
+    event.locals.getSession = async () => {
+        const {
+            data: { session },
+            error,
+        } = await event.locals.supabase.auth.getSession();
+        if (error) {
+            console.error('Error retrieving session', error);
+            return null;
+        }
+        return session;
+    };
+
     // 2. Validate Session/JWT
     // reliable way to get user is getUser(), which validates the JWT on Supabase Auth server
     const {
