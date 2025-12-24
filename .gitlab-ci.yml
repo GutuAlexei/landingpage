@@ -29,6 +29,6 @@ deploy_production:
     - npm ci
     - npm install --global vercel
     - node scripts/setup-vercel-env.js
-    - vercel build --prod --token=$VERCEL_TOKEN
+    - vercel build --prod --token=$VERCEL_TOKEN --project $VERCEL_PROJECT_ID --org $VERCEL_ORG_ID
     # Deploy to Vercel
-    - vercel deploy --prebuilt --prod --token=$VERCEL_TOKEN
+    - vercel deploy --prebuilt --prod --token=$VERCEL_TOKEN --project $VERCEL_PROJECT_ID --org $VERCEL_ORG_ID
