@@ -26,8 +26,12 @@ function getEnvValue(key, fallbackKeys = []) {
 			return value.trim();
 		}
 	}
-	if (stageDefaults[key]) {
-		return String(stageDefaults[key]);
+	if (Object.prototype.hasOwnProperty.call(stageDefaults, key)) {
+		const value = stageDefaults[key];
+		if (value === undefined || value === null) {
+			return undefined;
+		}
+		return String(value);
 	}
 	return undefined;
 }
