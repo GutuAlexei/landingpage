@@ -1,7 +1,7 @@
 import nodemailer from 'nodemailer';
 import { env } from '$env/dynamic/private';
 
-const smtpPassword = env.SMTP_NO_REPLY_PASS || env.SMTP_PASS;
+const smtpPassword = env.SMTP_NO_REPLY_PASS;
 const notificationRecipient = env.SMTP_NOTIFICATION_TO || env.SMTP_USER || 'operations@solidusgrid.com';
 
 const transporter = nodemailer.createTransport({
@@ -16,14 +16,14 @@ const transporter = nodemailer.createTransport({
 
 function ensureMailCredentials() {
     if (!env.SMTP_USER || !smtpPassword) {
-        console.warn('SMTP credentials missing. Email not sent. Check SMTP_USER and SMTP_NO_REPLY_PASS (or SMTP_PASS).');
-        return false;
+        const error = new Error('SMTP credentials missing. Check SMTP_USER and SMTP_NO_REPLY_PASS.');
+        console.warn(error.message);
+        throw error;
     }
-    return true;
 }
 
 export const sendAdminNotification = async (jobTitle: string, userEmail: string, userName: string, resumeUrl: string) => {
-    if (!ensureMailCredentials()) return;
+    ensureMailCredentials();
 
     const mailOptions = {
         from: `"SolidusGrid System" <${env.SMTP_USER}>`,
@@ -58,7 +58,7 @@ type ConsultationPayload = {
 };
 
 export const sendConsultationNotification = async (payload: ConsultationPayload) => {
-    if (!ensureMailCredentials()) return;
+    ensureMailCredentials();
 
     const mailOptions = {
         from: `"SolidusGrid System" <${env.SMTP_USER}>`,

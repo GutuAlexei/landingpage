@@ -28,10 +28,11 @@
 	const formInputClasses =
 		'w-full bg-slate border border-slate-muted/30 rounded-lg px-4 py-3 text-white placeholder-slate-muted/70 focus:outline-none focus:border-blue-trust';
 
-	let showConsultationForm = $state(false);
-	let submittingConsultation = $state(false);
-	let submitMessage = $state('');
-	let submitError = $state('');
+let showConsultationForm = $state(false);
+let submittingConsultation = $state(false);
+let submitMessage = $state('');
+let submitError = $state('');
+let toastError = $state('');
 	let contactName = $state('');
 	let contactEmail = $state('');
 	let contactCompany = $state('');
@@ -79,6 +80,7 @@ $effect(() => {
 		event?.preventDefault();
 		submitMessage = '';
 		submitError = '';
+		toastError = '';
 
 		if (!contactName.trim() || !contactEmail.trim()) {
 			submitError = 'Name and email are required.';
@@ -111,19 +113,27 @@ $effect(() => {
 
 			const result = await response.json();
 
-			if (!response.ok) {
+			if (!response.ok || !result?.success) {
 				throw new Error(result?.error || 'Unable to schedule consultation.');
 			}
 
 			resetConsultationForm();
 			submitMessage = 'Thanks! Consultation request received.';
 			submitError = '';
+			toastError = '';
 			showConsultationForm = false;
 			setTimeout(() => {
 				submitMessage = '';
 			}, 10000);
 		} catch (error) {
 			submitError = error instanceof Error ? error.message : 'Unable to submit request.';
+			const errorMessage = submitError;
+			toastError = errorMessage;
+			setTimeout(() => {
+				if (toastError === errorMessage) {
+					toastError = '';
+				}
+			}, 5000);
 		} finally {
 			submittingConsultation = false;
 		}
@@ -265,9 +275,15 @@ $effect(() => {
 					Schedule Consultation
 				</button>
 
-				{#if !showConsultationForm && submitMessage}
+				{#if submitMessage}
 					<div class="bg-green-900/30 border border-green-500/40 text-green-200 text-sm px-4 py-3 rounded">
 						{submitMessage}
+					</div>
+				{/if}
+
+				{#if toastError}
+					<div class="bg-red-900/30 border border-red-500/40 text-red-200 text-sm px-4 py-3 rounded">
+						{toastError}
 					</div>
 				{/if}
 			</div>

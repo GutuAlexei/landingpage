@@ -39,6 +39,7 @@ export const POST: RequestHandler = async ({ request }) => {
 		});
 	} catch (err) {
 		console.error('Consultation notification failed', err);
+		return json({ error: 'We saved your request but could not send a confirmation email. Please try again.' }, { status: 502 });
 	}
 
 	return json({ success: true });
