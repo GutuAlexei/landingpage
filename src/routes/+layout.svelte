@@ -7,6 +7,12 @@
 
 	let { children, data } = $props();
 
+	const navLinks = [
+		{ href: '/infrastructure', label: 'Infrastructure' },
+		{ href: '/company', label: 'Company' },
+		{ href: '/careers', label: 'Careers' }
+	];
+
 	const hideLandingNav = $derived(
 		$page.url.pathname.startsWith('/portal') || $page.url.pathname.startsWith('/dashboard')
 	);
@@ -18,6 +24,15 @@
 		data?.user ? getPortalUrlForRole(toPortalRole(data?.role), clientPortalConfig) : '/login'
 	);
 	const navAccessLabel = $derived(data?.user ? 'Go to Portal' : 'Client Access');
+
+	const isActiveNav = (href: string) => $page.url.pathname.startsWith(href);
+
+	let mobileMenuOpen = $state(false);
+
+	$effect(() => {
+		$page.url.pathname;
+		mobileMenuOpen = false;
+	});
 </script>
 
 <div class="min-h-screen flex flex-col">
@@ -36,26 +51,61 @@
 
 					<!-- Navigation Links -->
 					<div class="hidden md:flex items-center space-x-8">
-						<a href="/infrastructure" class={`nav-link ${$page.url.pathname.startsWith('/infrastructure') ? 'nav-link-active' : ''}`}>
-							Infrastructure
-						</a>
-						<a href="/company" class={`nav-link ${$page.url.pathname.startsWith('/company') ? 'nav-link-active' : ''}`}>
-							Company
-						</a>
-						<a href="/careers" class={`nav-link ${$page.url.pathname.startsWith('/careers') ? 'nav-link-active' : ''}`}>
-							Careers
-						</a>
+						{#each navLinks as link}
+							<a
+								href={link.href}
+								class={`nav-link ${isActiveNav(link.href) ? 'nav-link-active' : ''}`}
+							>
+								{link.label}
+							</a>
+						{/each}
 						<a href={navAccessHref} class="btn-primary flex items-center justify-center">{navAccessLabel}</a>
 					</div>
 
 					<!-- Mobile Menu Button -->
-					<button class="md:hidden text-white" aria-label="Toggle mobile menu">
+					<button
+						class="md:hidden text-white"
+						type="button"
+						aria-label={`${mobileMenuOpen ? 'Close' : 'Open'} mobile menu`}
+						aria-expanded={mobileMenuOpen}
+						aria-controls="mobile-primary-navigation"
+						onclick={() => (mobileMenuOpen = !mobileMenuOpen)}
+					>
 						<svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-							<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
+							{#if mobileMenuOpen}
+								<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+							{:else}
+								<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
+							{/if}
 						</svg>
 					</button>
 				</div>
 			</div>
+			{#if mobileMenuOpen}
+				<div
+					id="mobile-primary-navigation"
+					class="md:hidden border-t border-slate-muted/20 bg-navy/95 backdrop-blur-sm"
+				>
+					<div class="container-base py-6 flex flex-col gap-4">
+						{#each navLinks as link}
+							<a
+								href={link.href}
+								class={`nav-link ${isActiveNav(link.href) ? 'nav-link-active' : ''} block text-base`}
+								onclick={() => (mobileMenuOpen = false)}
+							>
+								{link.label}
+							</a>
+						{/each}
+						<a
+							href={navAccessHref}
+							class="btn-primary flex items-center justify-center w-full"
+							onclick={() => (mobileMenuOpen = false)}
+						>
+							{navAccessLabel}
+						</a>
+					</div>
+				</div>
+			{/if}
 		</nav>
 	{/if}
 

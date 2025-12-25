@@ -3,6 +3,7 @@ import { env } from '$env/dynamic/private';
 
 const smtpPassword = env.SMTP_NO_REPLY_PASS;
 const notificationRecipient = env.SMTP_NOTIFICATION_TO || env.SMTP_USER || 'operations@solidusgrid.com';
+const SITE_FALLBACK = 'http://localhost:5173';
 
 const transporter = nodemailer.createTransport({
     host: env.SMTP_HOST || 'smtp.gmail.com',
@@ -22,8 +23,26 @@ function ensureMailCredentials() {
     }
 }
 
+function buildResumeLink(resumePath: string | null | undefined) {
+    if (!resumePath) return '';
+    if (/^https?:\/\//i.test(resumePath)) {
+        return resumePath;
+    }
+
+    const baseUrl = (env.PUBLIC_SITE_URL || env.PUBLIC_ADMIN_URL || SITE_FALLBACK).replace(/\/$/, '');
+    let cleanedPath = resumePath.replace(/^\/+/, '');
+    cleanedPath = cleanedPath.replace(/^portal\/resume\//, '');
+    const encoded = encodeURIComponent(cleanedPath);
+    return `${baseUrl}/portal/resume/${encoded}`;
+}
+
 export const sendAdminNotification = async (jobTitle: string, userEmail: string, userName: string, resumeUrl: string) => {
     ensureMailCredentials();
+
+    const resumeLink = buildResumeLink(resumeUrl);
+    const resumeMarkup = resumeLink
+        ? `<p><strong>Resume URL:</strong> <a href="${resumeLink}">${resumeLink}</a></p>`
+        : '<p><strong>Resume URL:</strong> Not available</p>';
 
     const mailOptions = {
         from: `"SolidusGrid System" <${env.SMTP_USER}>`,
@@ -33,7 +52,7 @@ export const sendAdminNotification = async (jobTitle: string, userEmail: string,
             <h2>New Job Application Received</h2>
             <p><strong>Job Role:</strong> ${jobTitle}</p>
             <p><strong>Candidate:</strong> ${userName} (${userEmail})</p>
-            <p><strong>Resume URL:</strong> <a href="${resumeUrl}">${resumeUrl}</a></p>
+            ${resumeMarkup}
             <hr>
             <p>This application has been recorded in the SolidusGrid database.</p>
         `

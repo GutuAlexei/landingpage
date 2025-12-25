@@ -41,3 +41,29 @@ export async function fetchJobOpenings(): Promise<JobOpening[]> {
 
 	return response.json();
 }
+
+export async function deleteJobOpening(jobId: string, accessToken: string) {
+	ensureSupabaseEnv();
+
+	if (!accessToken) {
+		throw new Error('Missing Supabase access token for job deletion.');
+	}
+
+	const response = await fetch(`${SUPABASE_URL}/rest/v1/rpc/admin_delete_job_opening`, {
+		method: 'POST',
+		headers: {
+			apikey: SUPABASE_ANON_KEY!,
+			Authorization: `Bearer ${accessToken}`,
+			'Content-Type': 'application/json',
+			Prefer: 'return=representation'
+		},
+		body: JSON.stringify({ p_job_id: jobId })
+	});
+
+	if (!response.ok) {
+		const errorText = await response.text();
+		throw new Error(errorText || 'Unable to delete job opening.');
+	}
+
+	return response.json();
+}

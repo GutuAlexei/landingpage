@@ -78,6 +78,81 @@ create policy "Public can view active job openings"
   for select
   using (is_active);
 
+create policy "Admins can view all job openings"
+  on public.job_openings
+  for select
+  using (
+    exists (
+      select 1
+      from public.profiles p
+      where p.id = auth.uid() and p.role = 'admin'
+    )
+  );
+
+create policy "Admins can insert job openings"
+  on public.job_openings
+  for insert
+  with check (
+    exists (
+      select 1 from public.profiles p where p.id = auth.uid() and p.role = 'admin'
+    )
+  );
+
+create policy "Admins can update job openings"
+  on public.job_openings
+  for update
+  using (
+    exists (
+      select 1 from public.profiles p where p.id = auth.uid() and p.role = 'admin'
+    )
+  )
+  with check (
+    exists (
+      select 1 from public.profiles p where p.id = auth.uid() and p.role = 'admin'
+    )
+  );
+
+create policy "Admins can delete job openings"
+  on public.job_openings
+  for delete
+  using (
+    exists (
+      select 1 from public.profiles p where p.id = auth.uid() and p.role = 'admin'
+    )
+  );
+
+create or replace function public.admin_delete_job_opening(p_job_id uuid)
+returns public.job_openings
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  deleted_job public.job_openings;
+begin
+  if auth.uid() is null then
+    raise exception 'Authentication required' using errcode = '42501';
+  end if;
+
+  if not exists (
+    select 1
+    from public.profiles p
+    where p.id = auth.uid()
+      and p.role = 'admin'
+  ) then
+    raise exception 'Admin role required' using errcode = '42501';
+  end if;
+
+  delete from public.job_openings
+  where id = p_job_id
+  returning * into deleted_job;
+
+  return deleted_job;
+end;
+$$;
+
+grant execute on function public.admin_delete_job_opening(uuid) to anon, authenticated;
+
 insert into public.job_openings (title, department, location, employment_type, description, display_order)
 select
   'Operations Analyst - Certification Program',
@@ -107,3 +182,177 @@ select
   'Join our expert annotator pool working on RLHF and machine learning training datasets. Requires domain expertise in medical, legal, or financial domains.',
   3
 where not exists (select 1 from public.job_openings where title = 'Data Annotation Specialist');
+
+-- 5. Admin dashboard metrics
+create table if not exists public.admin_dashboard_metrics (
+  id uuid primary key default gen_random_uuid(),
+  snapshot_date timestamp with time zone default timezone('utc'::text, now()) not null,
+  active_nodes integer not null default 0,
+  pending_validations integer not null default 0,
+  queue_depth text default 'unknown',
+  operational_status text default 'Operational',
+  team_access_label text default 'Admin',
+  team_access_clearance text default 'Level 1 Clearance',
+  notes text
+);
+
+alter table public.admin_dashboard_metrics enable row level security;
+
+create policy "Admins can read dashboard metrics"
+  on public.admin_dashboard_metrics
+  for select
+  using (
+    exists (
+      select 1 from public.profiles p where p.id = auth.uid() and p.role = 'admin'
+    )
+  );
+
+create policy "Admins can manage dashboard metrics"
+  on public.admin_dashboard_metrics
+  for all
+  using (
+    exists (
+      select 1 from public.profiles p where p.id = auth.uid() and p.role = 'admin'
+    )
+  )
+  with check (
+    exists (
+      select 1 from public.profiles p where p.id = auth.uid() and p.role = 'admin'
+    )
+  );
+
+insert into public.admin_dashboard_metrics (active_nodes, pending_validations, queue_depth, operational_status, team_access_label, team_access_clearance, notes)
+select 24, 842, 'low', 'Operational', 'Admin', 'Level 3 Clearance', 'Seed snapshot'
+where not exists (select 1 from public.admin_dashboard_metrics);
+
+-- 6. Worker task admin controls
+drop policy if exists "Admins can view worker tasks" on public.worker_tasks;
+create policy "Admins can view worker tasks"
+  on public.worker_tasks
+  for select
+  using (
+    exists (
+      select 1 from public.profiles p where p.id = auth.uid() and p.role = 'admin'
+    )
+  );
+
+drop policy if exists "Admins can insert worker tasks" on public.worker_tasks;
+create policy "Admins can insert worker tasks"
+  on public.worker_tasks
+  for insert
+  with check (
+    exists (
+      select 1 from public.profiles p where p.id = auth.uid() and p.role = 'admin'
+    )
+  );
+
+drop policy if exists "Admins can update worker tasks" on public.worker_tasks;
+create policy "Admins can update worker tasks"
+  on public.worker_tasks
+  for update
+  using (
+    exists (
+      select 1 from public.profiles p where p.id = auth.uid() and p.role = 'admin'
+    )
+  )
+  with check (
+    exists (
+      select 1 from public.profiles p where p.id = auth.uid() and p.role = 'admin'
+    )
+  );
+
+drop policy if exists "Admins can delete worker tasks" on public.worker_tasks;
+create policy "Admins can delete worker tasks"
+  on public.worker_tasks
+  for delete
+  using (
+    exists (
+      select 1 from public.profiles p where p.id = auth.uid() and p.role = 'admin'
+    )
+  );
+
+-- Helper function for admin task insertions via anon key
+create or replace function public.admin_insert_worker_task(
+  p_title text,
+  p_description text,
+  p_assigned_to uuid,
+  p_reward_amount numeric,
+  p_deadline timestamp with time zone,
+  p_status text default 'pending'
+)
+returns public.worker_tasks
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  new_task public.worker_tasks;
+begin
+  if auth.uid() is null then
+    raise exception 'Authentication required' using errcode = '42501';
+  end if;
+
+  if not exists (
+    select 1
+    from public.profiles p
+    where p.id = auth.uid()
+      and p.role = 'admin'
+  ) then
+    raise exception 'Admin role required' using errcode = '42501';
+  end if;
+
+  insert into public.worker_tasks (title, description, assigned_to, reward_amount, deadline, status)
+  values (
+    p_title,
+    p_description,
+    p_assigned_to,
+    p_reward_amount,
+    p_deadline,
+    coalesce(p_status, 'pending')
+  )
+  returning * into new_task;
+
+  return new_task;
+end;
+$$;
+
+grant execute on function public.admin_insert_worker_task(
+  text,
+  text,
+  uuid,
+  numeric,
+  timestamp with time zone,
+  text
+) to anon, authenticated;
+
+create or replace function public.admin_delete_worker_task(p_task_id uuid)
+returns public.worker_tasks
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  deleted_task public.worker_tasks;
+begin
+  if auth.uid() is null then
+    raise exception 'Authentication required' using errcode = '42501';
+  end if;
+
+  if not exists (
+    select 1
+    from public.profiles p
+    where p.id = auth.uid()
+      and p.role = 'admin'
+  ) then
+    raise exception 'Admin role required' using errcode = '42501';
+  end if;
+
+  delete from public.worker_tasks
+  where id = p_task_id
+  returning * into deleted_task;
+
+  return deleted_task;
+end;
+$$;
+
+grant execute on function public.admin_delete_worker_task(uuid) to anon, authenticated;

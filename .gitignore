@@ -19,6 +19,7 @@ Thumbs.db
 !.env.test
 .env.secrets
 !.env.secrets.example
+.env.generated
 
 # Vite
 vite.config.js.timestamp-*

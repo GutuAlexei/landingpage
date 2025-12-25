@@ -11,8 +11,22 @@
 		description: string | null;
 	}
 
-	let { data } = $props();
+	type CareersPageData = {
+		jobs: JobListing[];
+		prefill?: {
+			name?: string;
+			email?: string;
+			linkedin?: string;
+		} | null;
+	};
+
+	let { data }: { data: CareersPageData } = $props();
 	const jobs: JobListing[] = $derived((data?.jobs ?? []) as JobListing[]);
+	const applicantPrefill = $derived({
+		name: data?.prefill?.name ?? '',
+		email: data?.prefill?.email ?? '',
+		linkedin: data?.prefill?.linkedin ?? ''
+	});
 
 	// Application Modal State
 	let showModal = $state(false);
@@ -31,9 +45,9 @@
 		selectedJob = jobTitle;
 		submitStatus = 'idle';
 		submitError = '';
-		formName = '';
-		formEmail = '';
-		formLinkedin = '';
+		formName = applicantPrefill.name || '';
+		formEmail = applicantPrefill.email || '';
+		formLinkedin = applicantPrefill.linkedin || '';
 		formFile = null;
 		showModal = true;
 	}
