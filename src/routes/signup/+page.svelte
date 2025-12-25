@@ -1,6 +1,8 @@
 <script lang="ts">
 	import { supabase } from '$lib/supabaseClient';
 	import { Database, UserPlus, Loader2, ArrowLeft } from 'lucide-svelte';
+	import { env } from '$env/dynamic/public';
+	import { browser } from '$app/environment';
 
 	let firstName = '';
 	let lastName = '';
@@ -9,6 +11,11 @@
 	let password = '';
 	let loading = false;
 	let message = '';
+
+	const resolvedSiteUrl = () => {
+		const base = browser ? window.location.origin : env.PUBLIC_SITE_URL || 'http://localhost:5173';
+		return base.replace(/\/$/, '');
+	};
 
 	const handleSignUp = async (event: SubmitEvent) => {
 		event.preventDefault();
@@ -23,11 +30,19 @@
 			return;
 		}
 
+		const fullName =
+			[firstName.trim(), lastName.trim()]
+				.filter((part) => part.length > 0)
+				.join(' ')
+				.trim() || 'New User';
+
 		const { error } = await supabase.auth.signUp({
 			email,
 			password,
 			options: {
+				emailRedirectTo: `${resolvedSiteUrl()}/login`,
 				data: {
+					full_name: fullName,
 					first_name: firstName.trim(),
 					last_name: lastName.trim(),
 					phone: phone.trim()
