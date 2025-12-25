@@ -1,5 +1,6 @@
 -- 1. Allow users to see applications that match their login email
 -- This "Links" the anonymous application to the registered user automatically by email
+drop policy if exists "Allow candidates to view own applications" on public.job_applications;
 create policy "Allow candidates to view own applications"
   on public.job_applications
   for select

@@ -24,7 +24,8 @@ export const load: PageServerLoad = async ({ locals }) => {
 		{ data: metricsRow },
 		{ data: jobOpenings },
 		{ data: workerTasks },
-		{ data: specialists }
+		{ data: specialists },
+		{ data: jobApplications }
 	] = await Promise.all([
 		supabase.from('profiles').select('id, full_name, role, status').eq('id', userId).single(),
 		supabase
@@ -49,7 +50,14 @@ export const load: PageServerLoad = async ({ locals }) => {
 			.from('profiles')
 			.select('id, full_name, status')
 			.eq('role', 'specialist')
-			.order('full_name', { ascending: true })
+			.order('full_name', { ascending: true }),
+		supabase
+			.from('job_applications')
+			.select(
+				'id, full_name, email, job_title, resume_url, status, created_at, status_updated_at, interview_scheduled_at, interview_mode, interviewer, admin_notes, decision_notes'
+			)
+			.order('created_at', { ascending: false })
+			.limit(50)
 	]);
 
 	return {
@@ -58,6 +66,7 @@ export const load: PageServerLoad = async ({ locals }) => {
 		metrics: metricsRow,
 		jobOpenings: jobOpenings ?? [],
 		workerTasks: workerTasks ?? [],
-		specialists: specialists ?? []
+		specialists: specialists ?? [],
+		jobApplications: jobApplications ?? []
 	};
 };

@@ -7,7 +7,13 @@ create table public.job_applications (
   linkedin_url text,
   job_title text not null, -- snapshot of the job title they applied for
   resume_url text not null, -- path to the file in storage
-  status text default 'new' check (status in ('new', 'reviewed', 'contacted', 'rejected'))
+  status text default 'new' check (status in ('new', 'reviewed', 'interview_scheduled', 'accepted', 'declined', 'rejected')),
+  interview_scheduled_at timestamp with time zone,
+  interview_mode text,
+  interviewer text,
+  admin_notes text,
+  decision_notes text,
+  status_updated_at timestamp with time zone default timezone('utc'::text, now()) not null
 );
 
 -- Enable RLS
@@ -19,13 +25,36 @@ create policy "Allow public insert for applications"
   for insert
   with check (true);
 
--- Only admins should view (we'll implement admin check later, for now allow all select or restrict to none if no admin panel yet)
--- For now, let's keep it restricted so randoms can't scrape applicants
-create policy "Restrict viewing to authenticated staff"
+drop policy if exists "Restrict viewing to authenticated staff" on public.job_applications;
+create policy "Admins can view job applications"
   on public.job_applications
   for select
-  using (auth.role() = 'authenticated'); 
-  -- Note: real prod would check profiles.role = 'admin'
+  using (
+    exists (
+      select 1
+      from public.profiles p
+      where p.id = auth.uid() and p.role = 'admin'
+    )
+  );
+
+drop policy if exists "Admins can manage job applications" on public.job_applications;
+create policy "Admins can manage job applications"
+  on public.job_applications
+  for all
+  using (
+    exists (
+      select 1
+      from public.profiles p
+      where p.id = auth.uid() and p.role = 'admin'
+    )
+  )
+  with check (
+    exists (
+      select 1
+      from public.profiles p
+      where p.id = auth.uid() and p.role = 'admin'
+    )
+  );
 
 -- 2. Create the Storage Bucket for Resumes
 -- Note: You usually have to create the bucket in the dashboard, but we can try to insert into storage.buckets if permissions allow.

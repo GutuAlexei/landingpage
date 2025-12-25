@@ -38,6 +38,22 @@
 		status: string | null;
 	};
 
+	type JobApplication = {
+		id: string;
+		full_name: string;
+		email: string;
+		job_title: string;
+		resume_url: string;
+		status: string;
+		created_at: string;
+		status_updated_at: string | null;
+		interview_scheduled_at: string | null;
+		interview_mode: string | null;
+		interviewer: string | null;
+		admin_notes: string | null;
+		decision_notes: string | null;
+	};
+
 	type ActionResult = {
 		success?: boolean;
 		error?: string;
@@ -56,6 +72,7 @@
 		jobOpenings: JobOpening[];
 		workerTasks: WorkerTask[];
 		specialists: Specialist[];
+		jobApplications: JobApplication[];
 	};
 
 	let { data }: { data: DashboardPageData } = $props();
@@ -68,6 +85,9 @@
 	let jobListState = $state<ActionResult | null>(null);
 	let deletingTaskId = $state<string | null>(null);
 	let taskListState = $state<ActionResult | null>(null);
+	let updatingApplicationId = $state<string | null>(null);
+	let quickStatusUpdating = $state<string | null>(null);
+	let jobApplicationState = $state<ActionResult | null>(null);
 
 	const metrics = $derived(data.metrics);
 
@@ -76,6 +96,31 @@
 
 	const metricText = (value: string | null | undefined) =>
 		typeof value === 'string' && value.trim().length > 0 ? value.trim() : null;
+
+	const jobApplications = $derived(data.jobApplications ?? []);
+
+	const applicationStatuses = [
+		{ value: 'new', label: 'New' },
+		{ value: 'reviewed', label: 'Reviewed' },
+		{ value: 'interview_scheduled', label: 'Interview Scheduled' },
+		{ value: 'accepted', label: 'Accepted' },
+		{ value: 'declined', label: 'Declined by Candidate' },
+		{ value: 'rejected', label: 'Rejected' }
+	];
+
+	const formatDateTime = (value: string | null) => {
+		if (!value) return 'Not scheduled';
+		const date = new Date(value);
+		return Number.isNaN(date.getTime()) ? 'Invalid date' : date.toLocaleString();
+	};
+
+	const toLocalInputValue = (value: string | null) => {
+		if (!value) return '';
+		const date = new Date(value);
+		if (Number.isNaN(date.getTime())) return '';
+		const iso = date.toISOString();
+		return iso.slice(0, 16);
+	};
 
 	const formatReward = (value: unknown) => {
 		if (typeof value === 'number') {
@@ -100,6 +145,14 @@
 		const status = normalizeStatus(value);
 		if (status === 'completed') return 'bg-green-500/10 text-green-400';
 		if (status === 'in_progress') return 'bg-blue-500/10 text-blue-trust';
+		return 'bg-slate-700/40 text-slate-muted';
+	};
+
+	const applicationStatusBadge = (value: string) => {
+		if (value === 'accepted') return 'bg-green-500/10 text-green-400';
+		if (value === 'interview_scheduled') return 'bg-purple-500/10 text-purple-300';
+		if (value === 'declined' || value === 'rejected') return 'bg-red-500/10 text-red-300';
+		if (value === 'reviewed') return 'bg-blue-500/10 text-blue-300';
 		return 'bg-slate-700/40 text-slate-muted';
 	};
 
@@ -140,7 +193,6 @@
 			}
 
 			jobFormState = { success: true };
-			form.reset();
 			await invalidateAll();
 		} catch (error) {
 			jobFormState = { error: 'Unable to create job opening.' };
@@ -245,6 +297,92 @@
 			deletingTaskId = null;
 		}
 	};
+
+	const handleUpdateApplication = async (event: SubmitEvent, applicationId: string) => {
+		event.preventDefault();
+		if (updatingApplicationId) return;
+
+		updatingApplicationId = applicationId;
+		jobApplicationState = null;
+
+		const form = event.currentTarget as HTMLFormElement;
+		const formData = new FormData(form);
+
+		const payload = {
+			applicationId,
+			status: formData.get('status')?.toString(),
+			interview_at: formData.get('interview_at')?.toString() || null,
+			interview_mode: formData.get('interview_mode')?.toString() || null,
+			interviewer: formData.get('interviewer')?.toString() || null,
+			admin_notes: formData.get('admin_notes')?.toString() || null,
+			decision_notes: formData.get('decision_notes')?.toString() || null,
+			send_email: formData.get('send_email') === 'on'
+		};
+
+		try {
+			const response = await fetch('/api/admin/job-applications', {
+				method: 'POST',
+				headers: { 'Content-Type': 'application/json' },
+				body: JSON.stringify(payload)
+			});
+			const result = await response.json().catch(() => ({}));
+
+			if (!response.ok) {
+				jobApplicationState = {
+					error: result?.error ?? 'Unable to update application.',
+					details: result?.details
+				};
+				return;
+			}
+
+			jobApplicationState = { success: true };
+			form.reset();
+			await invalidateAll();
+		} catch (error) {
+			jobApplicationState = { error: 'Unable to update application.' };
+		} finally {
+			updatingApplicationId = null;
+		}
+	};
+
+	const quickUpdateApplicationStatus = async (
+		applicationId: string,
+		status: string,
+		sendEmail = false
+	) => {
+		if (quickStatusUpdating) return;
+
+		quickStatusUpdating = applicationId + status;
+		jobApplicationState = null;
+
+		try {
+			const response = await fetch('/api/admin/job-applications', {
+				method: 'POST',
+				headers: { 'Content-Type': 'application/json' },
+				body: JSON.stringify({
+					applicationId,
+					status,
+					send_email: sendEmail
+				})
+			});
+			const result = await response.json().catch(() => ({}));
+
+			if (!response.ok) {
+				jobApplicationState = {
+					error: result?.error ?? 'Unable to update application.',
+					details: result?.details
+				};
+				return;
+			}
+
+			jobApplicationState = { success: true };
+			await invalidateAll();
+		} catch (error) {
+			jobApplicationState = { error: 'Unable to update application.' };
+		} finally {
+			quickStatusUpdating = null;
+		}
+	};
 </script>
 
 {#if !data.session}
@@ -258,8 +396,8 @@
 	<div class="min-h-screen bg-slate">
 		<!-- Dashboard Header -->
 		<header class="bg-navy border-b border-slate-muted/20">
-			<div class="container-base py-4 flex justify-between items-center">
-				<div class="flex items-center space-x-3">
+			<div class="container-base py-4 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+				<div class="flex items-center gap-3 text-center sm:text-left">
 					<div class="w-8 h-8 bg-blue-trust rounded flex items-center justify-center">
 						<Database class="w-5 h-5 text-white" />
 					</div>
@@ -268,9 +406,9 @@
 						<span class="text-slate-muted text-xs uppercase tracking-wide">Privileged Access</span>
 					</div>
 				</div>
-				<div class="flex items-center space-x-4">
-					<span class="text-slate-muted text-sm">{data.session.user.email}</span>
-					<button onclick={handleSignOut} class="text-xs border border-slate-muted px-3 py-1 rounded text-slate-muted hover:text-white hover:border-white transition-colors">
+				<div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-4 w-full sm:w-auto">
+					<span class="text-slate-muted text-sm text-center sm:text-right break-words">{data.session.user.email}</span>
+					<button onclick={handleSignOut} class="text-xs sm:text-sm border border-slate-muted px-4 py-2 rounded text-slate-muted hover:text-white hover:border-white transition-colors w-full sm:w-auto">
 						Disconnect
 					</button>
 				</div>
@@ -461,6 +599,175 @@
 				</div>
 			</div>
 
+			<div class="bg-navy rounded-lg p-6 border border-slate-muted/20">
+				<div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between mb-4">
+					<h3 class="text-white font-semibold">Job Applications Pipeline</h3>
+					<span class="text-xs text-slate-muted uppercase">{jobApplications.length} applications</span>
+				</div>
+				{#if jobApplicationState?.success}
+					<div class="mb-4 rounded border border-green-400/40 bg-green-500/10 text-green-200 text-sm px-4 py-2">
+						Application updated successfully.
+					</div>
+				{:else if jobApplicationState?.error}
+					<div class="mb-4 rounded border border-red-400/40 bg-red-500/10 text-red-200 text-sm px-4 py-2">
+						<strong class="block">{jobApplicationState.error}</strong>
+						{#if jobApplicationState.details}
+							<small class="text-red-200/80">{jobApplicationState.details}</small>
+						{/if}
+					</div>
+				{/if}
+				{#if jobApplications.length === 0}
+					<div class="text-slate-muted text-sm">No applications received yet.</div>
+				{:else}
+					<div class="space-y-6">
+						{#each jobApplications as application}
+							<div class="bg-slate/40 rounded-lg p-4 border border-slate-muted/10">
+								<div class="flex flex-col gap-3 md:flex-row md:items-start md:justify-between mb-4">
+									<div>
+										<h4 class="text-white font-semibold">{application.full_name}</h4>
+										<p class="text-sm text-slate-muted">{application.email}</p>
+										<p class="text-sm text-slate-muted">Applied for {application.job_title}</p>
+										<p class="text-xs text-slate-muted">
+											Submitted {new Date(application.created_at).toLocaleString()}
+										</p>
+										<a
+											href={`/portal/resume/${encodeURIComponent(application.resume_url)}`}
+											target="_blank"
+											rel="noreferrer"
+											class="text-xs text-blue-trust hover:text-blue-300 underline"
+										>
+											View Resume
+										</a>
+									</div>
+									<div class="text-right space-y-1">
+										<span class={`inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold ${applicationStatusBadge(application.status)}`}>
+											{application.status.replace('_', ' ')}
+										</span>
+										<p class="text-xs text-slate-muted">
+											Last update: {application.status_updated_at ? new Date(application.status_updated_at).toLocaleString() : '—'}
+										</p>
+										<p class="text-xs text-slate-muted">
+											Interview: {formatDateTime(application.interview_scheduled_at)}
+										</p>
+									</div>
+								</div>
+
+								<div class="flex flex-wrap gap-3 mb-4">
+									<button
+										type="button"
+										class="px-4 py-2 rounded bg-green-500/10 text-green-300 text-sm border border-green-400/40 disabled:opacity-50"
+										onclick={() => quickUpdateApplicationStatus(application.id, 'accepted', true)}
+										disabled={quickStatusUpdating === application.id + 'accepted'}
+									>
+										{quickStatusUpdating === application.id + 'accepted' ? 'Updating...' : 'Accept'}
+									</button>
+									<button
+										type="button"
+										class="px-4 py-2 rounded bg-red-500/10 text-red-300 text-sm border border-red-400/40 disabled:opacity-50"
+										onclick={() => quickUpdateApplicationStatus(application.id, 'rejected', true)}
+										disabled={quickStatusUpdating === application.id + 'rejected'}
+									>
+										{quickStatusUpdating === application.id + 'rejected' ? 'Updating...' : 'Decline'}
+									</button>
+								</div>
+
+								<form class="grid gap-4 md:grid-cols-2" onsubmit={(event) => handleUpdateApplication(event, application.id)}>
+									<div>
+										<label class="block text-sm text-slate-muted mb-1" for={`status-${application.id}`}>Status</label>
+										<select
+											id={`status-${application.id}`}
+											name="status"
+											class="w-full bg-slate border border-slate-muted/30 rounded px-4 py-2 text-white focus:outline-none focus:border-blue-trust"
+											value={application.status}
+										>
+											{#each applicationStatuses as option}
+												<option value={option.value}>{option.label}</option>
+											{/each}
+										</select>
+									</div>
+
+									<div>
+										<label class="block text-sm text-slate-muted mb-1" for={`interview-${application.id}`}>Interview date</label>
+										<input
+											type="datetime-local"
+											id={`interview-${application.id}`}
+											name="interview_at"
+											class="w-full bg-slate border border-slate-muted/30 rounded px-4 py-2 text-white focus:outline-none focus:border-blue-trust"
+											value={toLocalInputValue(application.interview_scheduled_at)}
+										/>
+									</div>
+
+									<div>
+										<label class="block text-sm text-slate-muted mb-1" for={`mode-${application.id}`}>Interview mode</label>
+										<input
+											type="text"
+											id={`mode-${application.id}`}
+											name="interview_mode"
+											class="w-full bg-slate border border-slate-muted/30 rounded px-4 py-2 text-white focus:outline-none focus:border-blue-trust"
+											value={application.interview_mode ?? ''}
+											placeholder="Zoom / On-site / Phone"
+										/>
+									</div>
+
+									<div>
+										<label class="block text-sm text-slate-muted mb-1" for={`interviewer-${application.id}`}>Interviewer</label>
+										<input
+											type="text"
+											id={`interviewer-${application.id}`}
+											name="interviewer"
+											class="w-full bg-slate border border-slate-muted/30 rounded px-4 py-2 text-white focus:outline-none focus:border-blue-trust"
+											value={application.interviewer ?? ''}
+											placeholder="Assign interviewer"
+										/>
+									</div>
+
+									<div class="md:col-span-2">
+										<label class="block text-sm text-slate-muted mb-1" for={`admin-notes-${application.id}`}>Internal notes</label>
+										<textarea
+											id={`admin-notes-${application.id}`}
+											name="admin_notes"
+											rows="2"
+											class="w-full bg-slate border border-slate-muted/30 rounded px-4 py-2 text-white focus:outline-none focus:border-blue-trust"
+										>{application.admin_notes ?? ''}</textarea>
+									</div>
+
+									<div class="md:col-span-2">
+										<label class="block text-sm text-slate-muted mb-1" for={`decision-notes-${application.id}`}>Applicant-facing notes</label>
+										<textarea
+											id={`decision-notes-${application.id}`}
+											name="decision_notes"
+											rows="2"
+											class="w-full bg-slate border border-slate-muted/30 rounded px-4 py-2 text-white focus:outline-none focus:border-blue-trust"
+											placeholder="This text is included in the applicant notification email."
+										>{application.decision_notes ?? ''}</textarea>
+									</div>
+
+									<div class="flex items-center gap-2 text-sm text-slate-muted">
+										<input
+											type="checkbox"
+											name="send_email"
+											id={`send-email-${application.id}`}
+											class="rounded border-slate-muted bg-slate text-blue-trust focus:ring-blue-trust"
+										/>
+										<label for={`send-email-${application.id}`}>Send email update to applicant</label>
+									</div>
+
+									<div class="md:col-span-2 flex justify-end">
+										<button
+											type="submit"
+											class="btn-primary disabled:opacity-60"
+											disabled={updatingApplicationId === application.id}
+										>
+											{updatingApplicationId === application.id ? 'Updating...' : 'Update Application'}
+										</button>
+									</div>
+								</form>
+							</div>
+						{/each}
+					</div>
+				{/if}
+			</div>
+
 			<!-- Live Data Tables -->
 			<div class="grid gap-8 lg:grid-cols-2">
 				<div class="bg-navy rounded-lg p-6 border border-slate-muted/20">
@@ -486,7 +793,7 @@
 						<div class="space-y-4">
 							{#each data.jobOpenings as job}
 								<div class="bg-slate/40 rounded-lg p-4 border border-slate-muted/10">
-									<div class="flex items-start justify-between gap-3">
+									<div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
 										<div>
 											<p class="text-white font-semibold">{job.title}</p>
 											<p class="text-slate-muted text-sm">
@@ -542,7 +849,7 @@
 						<div class="space-y-4">
 							{#each data.workerTasks as task}
 								<div class="bg-slate/40 rounded-lg p-4 border border-slate-muted/10">
-									<div class="flex items-start justify-between mb-2 gap-3">
+									<div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between mb-2">
 										<div>
 											<h4 class="text-white font-semibold">{task.title}</h4>
 											<span class={`inline-block mt-1 text-xs font-semibold px-2 py-1 rounded ${statusBadgeClass(task.status)}`}>

@@ -13,13 +13,29 @@
 
 	function getStatusColor(status: string) {
 		switch (status) {
-			case 'new': return 'text-blue-400 bg-blue-400/10 border-blue-400/20';
-			case 'reviewed': return 'text-yellow-400 bg-yellow-400/10 border-yellow-400/20';
-			case 'contacted': return 'text-green-400 bg-green-400/10 border-green-400/20';
-			case 'rejected': return 'text-red-400 bg-red-400/10 border-red-400/20';
-			default: return 'text-slate-400 bg-slate-400/10 border-slate-400/20';
+			case 'new':
+				return 'text-blue-400 bg-blue-400/10 border-blue-400/20';
+			case 'reviewed':
+				return 'text-yellow-400 bg-yellow-400/10 border-yellow-400/20';
+			case 'interview_scheduled':
+				return 'text-purple-400 bg-purple-400/10 border-purple-400/20';
+			case 'contacted':
+			case 'accepted':
+				return 'text-green-400 bg-green-400/10 border-green-400/20';
+			case 'declined':
+			case 'rejected':
+				return 'text-red-400 bg-red-400/10 border-red-400/20';
+			default:
+				return 'text-slate-400 bg-slate-400/10 border-slate-400/20';
 		}
 	}
+
+	const formatInterview = (value: string | null) => {
+		if (!value) return null;
+		const date = new Date(value);
+		if (Number.isNaN(date.getTime())) return null;
+		return date.toLocaleString();
+	};
 </script>
 
 <div class="space-y-6">
@@ -60,9 +76,9 @@
 						<div class="flex items-center gap-4">
                             <!-- Status Badge -->
 							<div class={`px-4 py-1.5 rounded-full text-sm font-medium border ${getStatusColor(app.status)} capitalize flex items-center`}>
-                                {#if app.status === 'contacted'}
+                                {#if app.status === 'contacted' || app.status === 'accepted'}
                                     <CheckCircle class="w-4 h-4 mr-2" />
-                                {:else if app.status === 'rejected'}
+                                {:else if app.status === 'declined' || app.status === 'rejected'}
                                     <XCircle class="w-4 h-4 mr-2" />
                                 {:else}
                                     <div class="w-2 h-2 rounded-full bg-current mr-2 animate-pulse"></div>
@@ -85,8 +101,35 @@
                             <p>We have received your application. Our recruitment team usually reviews applications within 48-72 hours.</p>
                         </div>
                     {:else if app.status === 'contacted'}
-                         <div class="mt-4 pt-4 border-t border-slate-muted/10 text-sm text-green-400/80">
+                        <div class="mt-4 pt-4 border-t border-slate-muted/10 text-sm text-green-400/80">
                             <p>Great news! We'd like to move forward. Please check your email inbox for an interview invitation.</p>
+                        </div>
+                    {:else if app.status === 'interview_scheduled'}
+                        <div class="mt-4 pt-4 border-t border-slate-muted/10 text-sm text-purple-300/80">
+                            <p>Your interview is scheduled for <strong>{formatInterview(app.interview_scheduled_at) ?? 'TBD'}</strong>
+                                {#if app.interview_mode} ({app.interview_mode}){/if}.
+                            </p>
+                            {#if app.decision_notes}
+                                <p>{app.decision_notes}</p>
+                            {/if}
+                        </div>
+                    {:else if app.status === 'accepted'}
+                        <div class="mt-4 pt-4 border-t border-slate-muted/10 text-sm text-green-400/80">
+                            <p>Congratulations! We've accepted your application for the next phase.</p>
+                            {#if app.decision_notes}
+                                <p>{app.decision_notes}</p>
+                            {/if}
+                        </div>
+                    {:else if app.status === 'declined'}
+                        <div class="mt-4 pt-4 border-t border-slate-muted/10 text-sm text-yellow-400/80">
+                            <p>You have declined this opportunity. If this was an error, please reach out to our team.</p>
+                        </div>
+                    {:else if app.status === 'rejected'}
+                        <div class="mt-4 pt-4 border-t border-slate-muted/10 text-sm text-red-400/80">
+                            <p>Thank you for taking the time to apply. At this moment we're moving forward with other candidates, but we encourage you to keep an eye on future openings.</p>
+                            {#if app.decision_notes}
+                                <p>{app.decision_notes}</p>
+                            {/if}
                         </div>
                     {/if}
 				</div>

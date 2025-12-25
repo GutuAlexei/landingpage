@@ -5,12 +5,14 @@ import { verifySessionToken, type SessionPayload } from '$lib/server/jwt';
 import { getPortalUrlForRole, type PortalRole } from '$lib/utils/portalConfig';
 import { serverPortalConfig } from '$lib/utils/portalConfig.server';
 
-// Define protected routes and their required roles
-const PROTECTED_ROUTES = [
-    { path: '/dashboard', role: 'admin' },
-    { path: '/portal/worker', role: 'specialist' },
-    { path: '/portal/candidate', role: 'client' }, // client-only section
-    { path: '/portal/resume', role: 'client' },
+type AllowedRole = 'admin' | 'specialist' | 'client';
+
+// Define protected routes and their allowed roles
+const PROTECTED_ROUTES: { path: string; roles: AllowedRole[] } = [
+    { path: '/dashboard', roles: ['admin'] },
+    { path: '/portal/worker', roles: ['specialist', 'admin'] },
+    { path: '/portal/candidate', roles: ['client'] },
+    { path: '/portal/resume', roles: ['client', 'admin'] },
 ];
 
 const portalConfig = serverPortalConfig;
@@ -117,9 +119,8 @@ export const handle: Handle = async ({ event, resolve }) => {
 
         const currentRole = event.locals.role;
         const allowed =
-            (protection.role === 'client' && currentRole === 'client') ||
-            (protection.role === 'specialist' && (currentRole === 'specialist' || currentRole === 'admin')) ||
-            (protection.role === 'admin' && currentRole === 'admin');
+            (currentRole === 'admin' || currentRole === 'specialist' || currentRole === 'client') &&
+            protection.roles.includes(currentRole);
 
         if (!allowed) {
             const destination = getPortalUrlForRole(toPortalRole(currentRole), portalConfig);
