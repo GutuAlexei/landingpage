@@ -354,15 +354,14 @@
 					
 					<div>
 						<label for="resume" class="block text-sm font-medium text-slate-muted mb-1">Resume / CV (PDF)</label>
-						<div class="relative">
-							<input type="file" id="resume" accept=".pdf" required onchange={handleFileSelect}
-								class="hidden" />
+						<div class="relative space-y-2">
+							<input type="file" id="resume" accept=".pdf" required onchange={handleFileSelect} class="hidden" />
 							<label for="resume" class="flex items-center justify-center w-full px-4 py-8 border-2 border-dashed border-slate-muted/30 rounded cursor-pointer hover:border-blue-trust/50 hover:bg-slate-muted/5 transition-all">
 								<div class="text-center">
 									{#if formFile}
 										<FileText class="w-8 h-8 text-blue-trust mx-auto mb-2" />
 										<span class="text-blue-trust font-medium block">{formFile.name}</span>
-										<span class="text-xs text-slate-muted block mt-1">Click to change</span>
+										<span class="text-xs text-slate-muted block mt-1">Click to replace</span>
 									{:else}
 										<Upload class="w-8 h-8 text-slate-muted mx-auto mb-2" />
 										<span class="text-slate-light block">Click to upload PDF</span>
@@ -370,6 +369,11 @@
 									{/if}
 								</div>
 							</label>
+							{#if formFile}
+								<button type="button" class="text-xs text-red-400 hover:text-red-200 underline" onclick={() => (formFile = null)}>
+									Remove file
+								</button>
+							{/if}
 						</div>
 					</div>
 

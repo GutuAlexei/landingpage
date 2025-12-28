@@ -114,8 +114,17 @@
                             {/if}
                         </div>
                     {:else if app.status === 'accepted'}
-                        <div class="mt-4 pt-4 border-t border-slate-muted/10 text-sm text-green-400/80">
-                            <p>Congratulations! We've accepted your application for the next phase.</p>
+                        <div class="mt-4 pt-4 border-t border-slate-muted/10 text-sm text-green-400/80 space-y-2">
+                            <p>Welcome aboard! You're now part of the worker cohort.</p>
+                            {#if app.interview_scheduled_at}
+                                <p>
+                                    Your first day meeting is scheduled for
+                                    <strong>{formatInterview(app.interview_scheduled_at) ?? 'TBD'}</strong>
+                                    {#if app.interview_mode} ({app.interview_mode}){/if}.
+                                </p>
+                            {:else}
+                                <p>We'll reach out shortly with your first day meeting details.</p>
+                            {/if}
                             {#if app.decision_notes}
                                 <p>{app.decision_notes}</p>
                             {/if}

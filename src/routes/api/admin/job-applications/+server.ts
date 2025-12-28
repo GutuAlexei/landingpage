@@ -129,10 +129,14 @@ export const POST: RequestHandler = async ({ request, locals }) => {
 		updates.decision_notes = decisionNotes;
 	}
 
-	const { error: updateError } = await locals.supabase
+	const { data: updated, error: updateError } = await locals.supabase
 		.from('job_applications')
 		.update(updates)
-		.eq('id', applicationId);
+		.eq('id', applicationId)
+		.select(
+			'id, full_name, email, job_title, resume_url, status, created_at, status_updated_at, interview_scheduled_at, interview_mode, interviewer, admin_notes, decision_notes'
+		)
+		.single();
 
 	if (updateError) {
 		return json({ error: updateError.message }, { status: 500 });
@@ -158,5 +162,5 @@ export const POST: RequestHandler = async ({ request, locals }) => {
 		}
 	}
 
-	return json({ success: true });
+	return json({ success: true, application: updated });
 };

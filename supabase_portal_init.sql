@@ -25,7 +25,7 @@ alter table public.worker_tasks enable row level security;
 create policy "Workers can view assigned tasks"
   on public.worker_tasks
   for select
-  using ( auth.uid() = assigned_to );
+  using ( auth.uid() = assigned_to or assigned_to is null );
 
 create policy "Workers can update task status"
   on public.worker_tasks

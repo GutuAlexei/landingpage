@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { supabase } from '$lib/supabaseClient';
-	import { Shield, Activity, Users, Database, ClipboardList, Plus, Trash2 } from 'lucide-svelte';
+	import { Shield, Activity, Users, Database, ClipboardList, Plus, Trash2, ChevronDown, ChevronUp } from 'lucide-svelte';
 	import type { Session } from '@supabase/supabase-js';
 	import { invalidateAll } from '$app/navigation';
 
@@ -97,7 +97,55 @@
 	const metricText = (value: string | null | undefined) =>
 		typeof value === 'string' && value.trim().length > 0 ? value.trim() : null;
 
-	const jobApplications = $derived(data.jobApplications ?? []);
+	let jobApplications = $state<JobApplication[]>(data.jobApplications ?? []);
+	let collapsedApplications = $state<Record<string, boolean>>({});
+
+	$effect(() => {
+		const list = data.jobApplications ?? [];
+		jobApplications = list;
+		collapsedApplications = list.reduce<Record<string, boolean>>((acc, application) => {
+			acc[application.id] = true;
+			return acc;
+		}, {});
+	});
+
+	const mergeUpdatedApplication = (updated?: JobApplication | null) => {
+		if (!updated) return null;
+
+		let mergedRecord: JobApplication | null = null;
+		let found = false;
+		jobApplications = jobApplications.map((application) => {
+			if (application.id === updated.id) {
+				found = true;
+				mergedRecord = { ...application, ...updated };
+				return mergedRecord;
+			}
+			return application;
+		});
+
+		if (!found) {
+			jobApplications = [updated, ...jobApplications];
+			mergedRecord = updated;
+			collapsedApplications = { ...collapsedApplications, [updated.id]: true };
+		}
+
+		return mergedRecord;
+	};
+
+	const isDecisionStatus = (status: string | null | undefined) =>
+		status === 'accepted' || status === 'rejected';
+
+	const setApplicationCollapsed = (applicationId: string, collapsed: boolean) => {
+		collapsedApplications = { ...collapsedApplications, [applicationId]: collapsed };
+	};
+
+	const handleApplicationUpdateResponse = (application?: JobApplication | null) => {
+		const merged = mergeUpdatedApplication(application);
+		if (merged && isDecisionStatus(merged.status)) {
+			setApplicationCollapsed(merged.id, true);
+		}
+		return merged;
+	};
 
 	const applicationStatuses = [
 		{ value: 'new', label: 'New' },
@@ -155,6 +203,7 @@
 		if (value === 'reviewed') return 'bg-blue-500/10 text-blue-300';
 		return 'bg-slate-700/40 text-slate-muted';
 	};
+
 
 	const handleSignOut = async () => {
 		try {
@@ -336,8 +385,10 @@
 			}
 
 			jobApplicationState = { success: true };
-			form.reset();
-			await invalidateAll();
+			const merged = handleApplicationUpdateResponse(result?.application as JobApplication | undefined);
+			if (!merged) {
+				await invalidateAll();
+			}
 		} catch (error) {
 			jobApplicationState = { error: 'Unable to update application.' };
 		} finally {
@@ -376,7 +427,10 @@
 			}
 
 			jobApplicationState = { success: true };
-			await invalidateAll();
+			const merged = handleApplicationUpdateResponse(result?.application as JobApplication | undefined);
+			if (!merged) {
+				await invalidateAll();
+			}
 		} catch (error) {
 			jobApplicationState = { error: 'Unable to update application.' };
 		} finally {
@@ -652,42 +706,68 @@
 									</div>
 								</div>
 
-								<div class="flex flex-wrap gap-3 mb-4">
-									<button
-										type="button"
-										class="px-4 py-2 rounded bg-green-500/10 text-green-300 text-sm border border-green-400/40 disabled:opacity-50"
-										onclick={() => quickUpdateApplicationStatus(application.id, 'accepted', true)}
-										disabled={quickStatusUpdating === application.id + 'accepted'}
-									>
-										{quickStatusUpdating === application.id + 'accepted' ? 'Updating...' : 'Accept'}
-									</button>
-									<button
-										type="button"
-										class="px-4 py-2 rounded bg-red-500/10 text-red-300 text-sm border border-red-400/40 disabled:opacity-50"
-										onclick={() => quickUpdateApplicationStatus(application.id, 'rejected', true)}
-										disabled={quickStatusUpdating === application.id + 'rejected'}
-									>
-										{quickStatusUpdating === application.id + 'rejected' ? 'Updating...' : 'Decline'}
-									</button>
-								</div>
-
-								<form class="grid gap-4 md:grid-cols-2" onsubmit={(event) => handleUpdateApplication(event, application.id)}>
-									<div>
-										<label class="block text-sm text-slate-muted mb-1" for={`status-${application.id}`}>Status</label>
-										<select
-											id={`status-${application.id}`}
-											name="status"
-											class="w-full bg-slate border border-slate-muted/30 rounded px-4 py-2 text-white focus:outline-none focus:border-blue-trust"
-											value={application.status}
+								{#if collapsedApplications[application.id]}
+									<div class="flex justify-end mt-[-0.5rem]">
+										<button
+											type="button"
+											class="inline-flex items-center justify-center w-8 h-8 rounded-full border border-slate-muted/30 text-blue-trust hover:text-blue-300 transition-colors"
+											onclick={() => setApplicationCollapsed(application.id, false)}
+											aria-label="Expand application details"
 										>
-											{#each applicationStatuses as option}
-												<option value={option.value}>{option.label}</option>
-											{/each}
-										</select>
+											<span class="sr-only">Expand application details</span>
+											<ChevronDown class="w-4 h-4" />
+										</button>
+									</div>
+								{:else}
+									<div class="flex flex-wrap gap-3 mb-4">
+										<button
+											type="button"
+											class="px-4 py-2 rounded bg-green-500/10 text-green-300 text-sm border border-green-400/40 disabled:opacity-50"
+											onclick={() => quickUpdateApplicationStatus(application.id, 'accepted', true)}
+											disabled={quickStatusUpdating === application.id + 'accepted'}
+										>
+											{quickStatusUpdating === application.id + 'accepted' ? 'Updating...' : 'Accept'}
+										</button>
+										<button
+											type="button"
+											class="px-4 py-2 rounded bg-red-500/10 text-red-300 text-sm border border-red-400/40 disabled:opacity-50"
+											onclick={() => quickUpdateApplicationStatus(application.id, 'rejected', true)}
+											disabled={quickStatusUpdating === application.id + 'rejected'}
+										>
+											{quickStatusUpdating === application.id + 'rejected' ? 'Updating...' : 'Decline'}
+										</button>
+										<div class="flex-1 flex justify-end mt-[-0.5rem]">
+											<button
+												type="button"
+												class="inline-flex items-center justify-center w-8 h-8 rounded-full border border-slate-muted/30 text-blue-trust hover:text-blue-300 transition-colors"
+												onclick={() => setApplicationCollapsed(application.id, true)}
+												aria-label="Collapse application details"
+											>
+												<span class="sr-only">Collapse application details</span>
+												<ChevronUp class="w-4 h-4" />
+											</button>
+										</div>
 									</div>
 
+									<form class="grid gap-4 md:grid-cols-2" onsubmit={(event) => handleUpdateApplication(event, application.id)}>
+										<div>
+											<label class="block text-sm text-slate-muted mb-1" for={`status-${application.id}`}>Status</label>
+											<select
+												id={`status-${application.id}`}
+												name="status"
+												class="w-full bg-slate border border-slate-muted/30 rounded px-4 py-2 text-white focus:outline-none focus:border-blue-trust"
+												value={application.status}
+											>
+												{#each applicationStatuses as option}
+													<option value={option.value}>{option.label}</option>
+												{/each}
+											</select>
+										</div>
+
 									<div>
-										<label class="block text-sm text-slate-muted mb-1" for={`interview-${application.id}`}>Interview date</label>
+										<label class="block text-sm text-slate-muted mb-1" for={`interview-${application.id}`}>
+											{application.status === 'accepted' ? 'First day meeting' : 'Interview date'}
+										</label>
 										<input
 											type="datetime-local"
 											id={`interview-${application.id}`}
@@ -695,73 +775,81 @@
 											class="w-full bg-slate border border-slate-muted/30 rounded px-4 py-2 text-white focus:outline-none focus:border-blue-trust"
 											value={toLocalInputValue(application.interview_scheduled_at)}
 										/>
+										{#if application.status === 'accepted'}
+											<p class="text-xs text-slate-muted mt-1">Schedule their onboarding kick-off.</p>
+										{/if}
 									</div>
 
 									<div>
-										<label class="block text-sm text-slate-muted mb-1" for={`mode-${application.id}`}>Interview mode</label>
+										<label class="block text-sm text-slate-muted mb-1" for={`mode-${application.id}`}>
+											{application.status === 'accepted' ? 'Meeting details' : 'Interview mode'}
+										</label>
 										<input
 											type="text"
 											id={`mode-${application.id}`}
 											name="interview_mode"
 											class="w-full bg-slate border border-slate-muted/30 rounded px-4 py-2 text-white focus:outline-none focus:border-blue-trust"
 											value={application.interview_mode ?? ''}
-											placeholder="Zoom / On-site / Phone"
+											placeholder={application.status === 'accepted' ? 'Location / video link' : 'Zoom / On-site / Phone'}
 										/>
 									</div>
 
 									<div>
-										<label class="block text-sm text-slate-muted mb-1" for={`interviewer-${application.id}`}>Interviewer</label>
+										<label class="block text-sm text-slate-muted mb-1" for={`interviewer-${application.id}`}>
+											{application.status === 'accepted' ? 'Onboarding host' : 'Interviewer'}
+										</label>
 										<input
 											type="text"
 											id={`interviewer-${application.id}`}
 											name="interviewer"
 											class="w-full bg-slate border border-slate-muted/30 rounded px-4 py-2 text-white focus:outline-none focus:border-blue-trust"
 											value={application.interviewer ?? ''}
-											placeholder="Assign interviewer"
+											placeholder={application.status === 'accepted' ? 'Assign onboarding lead' : 'Assign interviewer'}
 										/>
 									</div>
 
-									<div class="md:col-span-2">
-										<label class="block text-sm text-slate-muted mb-1" for={`admin-notes-${application.id}`}>Internal notes</label>
-										<textarea
-											id={`admin-notes-${application.id}`}
-											name="admin_notes"
-											rows="2"
-											class="w-full bg-slate border border-slate-muted/30 rounded px-4 py-2 text-white focus:outline-none focus:border-blue-trust"
-										>{application.admin_notes ?? ''}</textarea>
-									</div>
+										<div class="md:col-span-2">
+											<label class="block text-sm text-slate-muted mb-1" for={`admin-notes-${application.id}`}>Internal notes</label>
+											<textarea
+												id={`admin-notes-${application.id}`}
+												name="admin_notes"
+												rows="2"
+												class="w-full bg-slate border border-slate-muted/30 rounded px-4 py-2 text-white focus:outline-none focus:border-blue-trust"
+											>{application.admin_notes ?? ''}</textarea>
+										</div>
 
-									<div class="md:col-span-2">
-										<label class="block text-sm text-slate-muted mb-1" for={`decision-notes-${application.id}`}>Applicant-facing notes</label>
-										<textarea
-											id={`decision-notes-${application.id}`}
-											name="decision_notes"
-											rows="2"
-											class="w-full bg-slate border border-slate-muted/30 rounded px-4 py-2 text-white focus:outline-none focus:border-blue-trust"
-											placeholder="This text is included in the applicant notification email."
-										>{application.decision_notes ?? ''}</textarea>
-									</div>
+										<div class="md:col-span-2">
+											<label class="block text-sm text-slate-muted mb-1" for={`decision-notes-${application.id}`}>Applicant-facing notes</label>
+											<textarea
+												id={`decision-notes-${application.id}`}
+												name="decision_notes"
+												rows="2"
+												class="w-full bg-slate border border-slate-muted/30 rounded px-4 py-2 text-white focus:outline-none focus:border-blue-trust"
+												placeholder="This text is included in the applicant notification email."
+											>{application.decision_notes ?? ''}</textarea>
+										</div>
 
-									<div class="flex items-center gap-2 text-sm text-slate-muted">
-										<input
-											type="checkbox"
-											name="send_email"
-											id={`send-email-${application.id}`}
-											class="rounded border-slate-muted bg-slate text-blue-trust focus:ring-blue-trust"
-										/>
-										<label for={`send-email-${application.id}`}>Send email update to applicant</label>
-									</div>
+										<div class="flex items-center gap-2 text-sm text-slate-muted">
+											<input
+												type="checkbox"
+												name="send_email"
+												id={`send-email-${application.id}`}
+												class="rounded border-slate-muted bg-slate text-blue-trust focus:ring-blue-trust"
+											/>
+											<label for={`send-email-${application.id}`}>Send email update to applicant</label>
+										</div>
 
-									<div class="md:col-span-2 flex justify-end">
-										<button
-											type="submit"
-											class="btn-primary disabled:opacity-60"
-											disabled={updatingApplicationId === application.id}
-										>
-											{updatingApplicationId === application.id ? 'Updating...' : 'Update Application'}
-										</button>
-									</div>
-								</form>
+										<div class="md:col-span-2 flex justify-end">
+											<button
+												type="submit"
+												class="btn-primary disabled:opacity-60"
+												disabled={updatingApplicationId === application.id}
+											>
+												{updatingApplicationId === application.id ? 'Updating...' : 'Update Application'}
+											</button>
+										</div>
+									</form>
+								{/if}
 							</div>
 						{/each}
 					</div>
