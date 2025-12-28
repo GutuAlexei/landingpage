@@ -2,6 +2,8 @@
 	import '../app.css';
 	import { Shield, Database, Lock } from 'lucide-svelte';
 	import { page } from '$app/stores';
+	import { afterNavigate } from '$app/navigation';
+	import { onMount } from 'svelte';
 	import { getPortalUrlForRole } from '$lib/utils/portalConfig';
 	import { clientPortalConfig } from '$lib/utils/portalConfig.client';
 
@@ -32,6 +34,28 @@
 	$effect(() => {
 		$page.url.pathname;
 		mobileMenuOpen = false;
+	});
+
+	const scrollToHashTarget = () => {
+		if (typeof window === 'undefined') return;
+
+		const { hash } = window.location;
+		if (!hash) return;
+
+		const target = document.querySelector(hash);
+		if (target) {
+			requestAnimationFrame(() => {
+				target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+			});
+		}
+	};
+
+	onMount(() => {
+		scrollToHashTarget();
+	});
+
+	afterNavigate(() => {
+		scrollToHashTarget();
 	});
 </script>
 

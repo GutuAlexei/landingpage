@@ -43,7 +43,7 @@ export const load: PageServerLoad = async ({ locals }) => {
 			.order('created_at', { ascending: true }),
 		supabase
 			.from('worker_tasks')
-			.select('id, title, status, assigned_to, reward_amount, deadline')
+			.select('id, title, status, assigned_to, reward_amount, deadline, materials, submission_comment, submission_files, review_comment')
 			.order('created_at', { ascending: false })
 			.limit(10),
 		supabase

@@ -1,7 +1,7 @@
 import { redirect } from '@sveltejs/kit';
 import type { LayoutServerLoad } from './$types';
 
-const WORKER_ACCESS_ROLES = new Set(['specialist', 'admin']);
+const WORKER_ACCESS_ROLES = new Set(['specialist']);
 
 export const load: LayoutServerLoad = async ({ locals, url }) => {
 	const user = locals.user;
@@ -25,6 +25,10 @@ export const load: LayoutServerLoad = async ({ locals, url }) => {
 			throw redirect(303, '/portal/worker');
 		}
 		return { role, user, session };
+	}
+
+	if (inWorkerSection && role === 'admin') {
+		throw redirect(303, '/dashboard');
 	}
 
 	if (inWorkerSection && !WORKER_ACCESS_ROLES.has(role)) {

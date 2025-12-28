@@ -19,6 +19,130 @@ const formatDeadline = (value: unknown) => {
 	return Number.isNaN(date.getTime()) ? 'No deadline' : date.toLocaleString();
 };
 
+type WorkerAction = 'claim' | 'in_progress' | 'submitted';
+
+type SubmissionFile = {
+	name: string;
+	path: string;
+	size: number;
+	type: string;
+	uploaded_at: string;
+};
+
+const TASK_RESULT_BUCKET = 'task-results';
+
+const workerActionRules: Record<
+	WorkerAction,
+	{
+		allowed: string[];
+		requireAssignment: boolean;
+		update: (params: { task: { status: string | null; assigned_to: string | null }; userId: string }) => Record<string, unknown>;
+	}
+> = {
+	claim: {
+		allowed: ['pending'],
+		requireAssignment: false,
+		update: ({ userId }) => ({ assigned_to: userId, status: 'in_progress' })
+	},
+	in_progress: {
+		allowed: ['pending', 'in_progress', 'denied'],
+		requireAssignment: true,
+		update: () => ({ status: 'in_progress' })
+	},
+	submitted: {
+		allowed: ['in_progress'],
+		requireAssignment: true,
+		update: () => ({ status: 'submitted' })
+	}
+};
+
+const sanitizeFileName = (value: string) =>
+	value
+		.normalize('NFKD')
+		.replace(/[^a-zA-Z0-9.\-_]+/g, '-')
+		.replace(/-+/g, '-')
+		.replace(/^-|-$/g, '')
+		.toLowerCase()
+		.slice(0, 80) || 'task-file';
+
+const createStorageKey = (fileName: string) => {
+	const random = Math.random().toString(36).slice(2, 10);
+	const timestamp = Date.now();
+	return `${timestamp}-${random}-${sanitizeFileName(fileName)}`;
+};
+
+const uploadResultFiles = async (files: File[], supabase: App.Locals['supabase']) => {
+	const uploaded: SubmissionFile[] = [];
+
+	for (const file of files) {
+		const storageKey = createStorageKey(file.name);
+		const { data, error } = await supabase.storage
+			.from(TASK_RESULT_BUCKET)
+			.upload(storageKey, file, {
+				cacheControl: '3600',
+				contentType: file.type || 'application/octet-stream',
+				upsert: false
+			});
+
+		if (error || !data) {
+			if (uploaded.length > 0) {
+				await supabase.storage.from(TASK_RESULT_BUCKET).remove(uploaded.map((entry) => entry.path));
+			}
+			throw new Error(error?.message ?? 'Unable to upload task file.');
+		}
+
+		uploaded.push({
+			name: file.name,
+			path: data.path,
+			size: file.size,
+			type: file.type || 'application/octet-stream',
+			uploaded_at: new Date().toISOString()
+		});
+	}
+
+	return uploaded;
+};
+
+const removeResultFiles = async (paths: string[], supabase: App.Locals['supabase']) => {
+	if (paths.length === 0) return;
+	await supabase.storage.from(TASK_RESULT_BUCKET).remove(paths);
+};
+
+type ParsedActionPayload = {
+	taskId: string;
+	action: WorkerAction;
+	comment?: string;
+	files?: File[];
+};
+
+const parseActionPayload = async (request: Request): Promise<ParsedActionPayload | null> => {
+	const contentType = request.headers.get('content-type') ?? '';
+
+	if (contentType.includes('multipart/form-data')) {
+		const formData = await request.formData();
+		const taskId = (formData.get('task_id') ?? '').toString().trim();
+		const action = (formData.get('status') ?? formData.get('action') ?? '').toString().trim() as WorkerAction;
+		const comment = formData.get('comment')?.toString() ?? '';
+		const files = formData
+			.getAll('result_files')
+			.filter((value): value is File => value instanceof File && value.size > 0);
+
+		if (!taskId || !action) return null;
+
+		return { taskId, action, comment, files };
+	}
+
+	const payload = await request.json().catch(() => null);
+	if (!payload) return null;
+
+	const taskId = payload?.task_id?.toString().trim() ?? '';
+	const action = (payload?.status ?? payload?.action ?? '').toString().trim() as WorkerAction;
+
+	if (!taskId || !action) return null;
+
+	return { taskId, action };
+};
+
 export const GET: RequestHandler = async ({ locals }) => {
 	if (!locals.user) {
 		return json({ error: 'Unauthorized' }, { status: 401 });
@@ -33,7 +157,14 @@ export const GET: RequestHandler = async ({ locals }) => {
 			deadline_display: formatDeadline(task.deadline)
 		}));
 
-		const balance = tasks.reduce((sum, task) => sum + numericValue(task.reward_amount), 0);
+		const earningStatuses = new Set(['accepted', 'completed']);
+		const balance = tasks.reduce(
+			(sum, task) =>
+				earningStatuses.has((task.status ?? 'pending').toString())
+					? sum + numericValue(task.reward_amount)
+					: sum,
+			0
+		);
 
 		return json({
 			tasks,
@@ -46,5 +177,120 @@ export const GET: RequestHandler = async ({ locals }) => {
 	} catch (error) {
 		console.error('Failed to load worker tasks', error);
 		return json({ error: 'Unable to load worker tasks' }, { status: 500 });
+	}
+};
+
+export const POST: RequestHandler = async ({ locals, request }) => {
+	if (!locals.user) {
+		return json({ error: 'Unauthorized' }, { status: 401 });
+	}
+
+	const parsed = await parseActionPayload(request);
+	if (!parsed) {
+		return json({ error: 'Task ID and action are required.' }, { status: 400 });
+	}
+
+	const { taskId, action } = parsed;
+	const rule = workerActionRules[action];
+	if (!rule) {
+		return json({ error: 'Invalid task action.' }, { status: 400 });
+	}
+
+	try {
+		const { data: task, error: fetchError, status: fetchStatus } = await locals.supabase
+			.from('worker_tasks')
+			.select('id, assigned_to, status, submission_files')
+			.eq('id', taskId)
+			.maybeSingle();
+
+		if (fetchError && fetchStatus !== 406) {
+			throw fetchError;
+		}
+
+		if (!task) {
+			return json({ error: 'Task not found.' }, { status: 404 });
+		}
+
+		if (rule.requireAssignment) {
+			if (task.assigned_to !== locals.user.id) {
+				return json({ error: 'You are not assigned to this task.' }, { status: 403 });
+			}
+		} else if (task.assigned_to && task.assigned_to !== locals.user.id) {
+			return json({ error: 'You are not assigned to this task.' }, { status: 403 });
+		}
+
+		if (!rule.allowed.includes(task.status ?? '')) {
+			return json({ error: 'This task cannot transition to the requested state.' }, { status: 400 });
+		}
+
+		if (action === 'claim' && task.assigned_to) {
+			return json({ error: 'Task already assigned.' }, { status: 400 });
+		}
+
+		const updatePayload: Record<string, unknown> = rule.update({ task, userId: locals.user.id });
+		let uploadedResults: SubmissionFile[] = [];
+		const previousResultPaths =
+			Array.isArray(task.submission_files) && task.submission_files.length > 0
+				? task.submission_files
+						.map((entry: { path?: string }) => entry?.path)
+						.filter((path): path is string => Boolean(path))
+				: [];
+
+		if (action === 'submitted') {
+			const comment = (parsed.comment ?? '').trim();
+			if (comment.length === 0) {
+				return json({ error: 'Submission notes are required.' }, { status: 400 });
+			}
+			const files = parsed.files ?? [];
+			if (files.length === 0) {
+				return json({ error: 'Please attach at least one deliverable file.' }, { status: 400 });
+			}
+
+			try {
+				uploadedResults = await uploadResultFiles(files, locals.supabase);
+			} catch (error) {
+				return json(
+					{ error: 'Unable to upload deliverable files.', details: (error as Error).message },
+					{ status: 500 }
+				);
+			}
+
+			updatePayload.submission_comment = comment;
+			updatePayload.submission_files = uploadedResults;
+			updatePayload.review_comment = null;
+		}
+
+		let query = locals.supabase
+			.from('worker_tasks')
+			.update(updatePayload)
+			.eq('id', taskId);
+
+		if (action === 'claim') {
+			query = query.is('assigned_to', null);
+		}
+
+		const { data: updated, error: updateError } = await query
+			.select('id, status, assigned_to')
+			.single();
+
+		if (updateError) {
+			if (uploadedResults.length > 0) {
+				await removeResultFiles(uploadedResults.map((entry) => entry.path), locals.supabase).catch(() => {
+					/* ignore cleanup error */
+				});
+			}
+			throw updateError;
+		}
+
+		if (action === 'submitted' && previousResultPaths.length > 0) {
+			await removeResultFiles(previousResultPaths, locals.supabase).catch(() => {
+				/* ignore cleanup */
+			});
+		}
+
+		return json({ success: true, task: updated });
+	} catch (error) {
+		console.error('Failed to update worker task', error);
+		return json({ error: 'Unable to update task status.' }, { status: 500 });
 	}
 };

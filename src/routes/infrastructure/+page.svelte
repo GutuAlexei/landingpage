@@ -268,7 +268,9 @@
 			<p class="text-xl text-slate-muted mb-8">
 				Our infrastructure architects will map your workflow to the appropriate service tier and provide detailed costings.
 			</p>
-			<button class="btn-primary text-lg px-8 py-3">Request Technical Consultation</button>
+			<a href="/#consultation" class="btn-primary text-lg px-8 py-3">
+				Request Technical Consultation
+			</a>
 		</div>
 	</div>
 </section>

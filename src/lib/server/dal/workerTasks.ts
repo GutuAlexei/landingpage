@@ -3,6 +3,14 @@ import { env } from '$env/dynamic/public';
 const SUPABASE_URL = env.PUBLIC_SUPABASE_URL;
 const SUPABASE_ANON_KEY = env.PUBLIC_SUPABASE_ANON_KEY;
 
+export type TaskMaterial = {
+	name: string;
+	path: string;
+	size: number;
+	type: string;
+	uploaded_at: string;
+};
+
 export type WorkerTaskRecord = {
 	title: string;
 	description: string | null;
@@ -10,6 +18,7 @@ export type WorkerTaskRecord = {
 	reward_amount: number;
 	deadline: string | null;
 	status: string;
+	materials: TaskMaterial[];
 };
 
 function ensureSupabaseEnv() {
@@ -33,15 +42,16 @@ export async function createWorkerTask(record: WorkerTaskRecord, accessToken: st
 			'Content-Type': 'application/json',
 			Prefer: 'return=representation'
 		},
-		body: JSON.stringify({
-			p_title: record.title,
-			p_description: record.description,
-			p_assigned_to: record.assigned_to,
-			p_reward_amount: record.reward_amount,
-			p_deadline: record.deadline,
-			p_status: record.status
-		})
-	});
+	body: JSON.stringify({
+		p_title: record.title,
+		p_description: record.description,
+		p_assigned_to: record.assigned_to,
+		p_reward_amount: record.reward_amount,
+		p_deadline: record.deadline,
+		p_status: record.status,
+		p_materials: record.materials ?? []
+	})
+});
 
 	if (!response.ok) {
 		const errorText = await response.text();

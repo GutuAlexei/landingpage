@@ -1,6 +1,19 @@
 <script lang="ts">
 	import { supabase } from '$lib/supabaseClient';
-	import { Shield, Activity, Users, Database, ClipboardList, Plus, Trash2, ChevronDown, ChevronUp } from 'lucide-svelte';
+	import {
+		Shield,
+		Activity,
+		Users,
+		Database,
+		ClipboardList,
+		Plus,
+		Trash2,
+		ChevronDown,
+		ChevronUp,
+		Upload,
+		FileText,
+		Paperclip
+	} from 'lucide-svelte';
 	import type { Session } from '@supabase/supabase-js';
 	import { invalidateAll } from '$app/navigation';
 
@@ -23,6 +36,19 @@
 		display_order: number | null;
 	};
 
+	type TaskMaterial = {
+		name: string;
+		path: string;
+		size: number;
+		type: string;
+		uploaded_at: string;
+	};
+
+	type PendingTaskFile = {
+		id: string;
+		file: File;
+	};
+
 	type WorkerTask = {
 		id: string;
 		title: string;
@@ -30,6 +56,10 @@
 		assigned_to: string | null;
 		reward_amount: number | null;
 		deadline: string | null;
+		materials?: TaskMaterial[] | null;
+		submission_comment?: string | null;
+		submission_files?: TaskMaterial[] | null;
+		review_comment?: string | null;
 	};
 
 	type Specialist = {
@@ -60,6 +90,14 @@
 		details?: string;
 	};
 
+	type AdminTabId = 'jobs' | 'tasks' | 'applications';
+
+	const adminTabs: { id: AdminTabId; label: string }[] = [
+		{ id: 'jobs', label: 'Job Management' },
+		{ id: 'tasks', label: 'Task Management' },
+		{ id: 'applications', label: 'Applications' }
+	];
+
 	type DashboardPageData = {
 		session: Session | null;
 		profile: {
@@ -85,6 +123,10 @@
 	let jobListState = $state<ActionResult | null>(null);
 	let deletingTaskId = $state<string | null>(null);
 	let taskListState = $state<ActionResult | null>(null);
+	let taskReviewState = $state<ActionResult | null>(null);
+	let reviewingTaskId = $state<string | null>(null);
+	let reviewComments = $state<Record<string, string>>({});
+	let activeAdminTab = $state<AdminTabId>('jobs');
 	let updatingApplicationId = $state<string | null>(null);
 	let quickStatusUpdating = $state<string | null>(null);
 	let jobApplicationState = $state<ActionResult | null>(null);
@@ -99,6 +141,8 @@
 
 	let jobApplications = $state<JobApplication[]>(data.jobApplications ?? []);
 	let collapsedApplications = $state<Record<string, boolean>>({});
+	let taskFiles = $state<PendingTaskFile[]>([]);
+	let taskFileInput = $state<HTMLInputElement | null>(null);
 
 	$effect(() => {
 		const list = data.jobApplications ?? [];
@@ -191,8 +235,10 @@
 
 	const statusBadgeClass = (value: string | null | undefined) => {
 		const status = normalizeStatus(value);
-		if (status === 'completed') return 'bg-green-500/10 text-green-400';
+		if (status === 'completed' || status === 'accepted') return 'bg-green-500/10 text-green-400';
 		if (status === 'in_progress') return 'bg-blue-500/10 text-blue-trust';
+		if (status === 'submitted') return 'bg-purple-500/10 text-purple-300';
+		if (status === 'denied') return 'bg-red-500/10 text-red-300';
 		return 'bg-slate-700/40 text-slate-muted';
 	};
 
@@ -202,6 +248,97 @@
 		if (value === 'declined' || value === 'rejected') return 'bg-red-500/10 text-red-300';
 		if (value === 'reviewed') return 'bg-blue-500/10 text-blue-300';
 		return 'bg-slate-700/40 text-slate-muted';
+	};
+
+	const reviewActionPending = (taskId: string, status: string) =>
+		reviewingTaskId === `${taskId}:${status}`;
+
+	const getReviewComment = (taskId: string) => reviewComments[taskId] ?? '';
+
+	const handleReviewTask = async (
+		taskId: string,
+		status: 'accepted' | 'denied' | 'in_progress'
+	) => {
+		if (!taskId || reviewingTaskId) return;
+
+		reviewingTaskId = `${taskId}:${status}`;
+		taskReviewState = null;
+
+		const comment = status === 'denied' ? getReviewComment(taskId).trim() : null;
+
+		if (status === 'denied' && !comment) {
+			taskReviewState = { error: 'Please provide review notes before requesting changes.' };
+			reviewingTaskId = null;
+			return;
+		}
+
+		try {
+			const response = await fetch('/api/admin/worker-tasks', {
+				method: 'PATCH',
+				headers: { 'Content-Type': 'application/json' },
+				body: JSON.stringify({ task_id: taskId, status, comment })
+			});
+			const payload = await response.json().catch(() => ({}));
+
+			if (!response.ok) {
+				taskReviewState = {
+					error: payload?.error ?? 'Unable to update worker task.',
+					details: payload?.details
+				};
+				return;
+			}
+
+			taskReviewState = { success: true };
+			await invalidateAll();
+			if (status !== 'denied') {
+				reviewComments = { ...reviewComments, [taskId]: '' };
+			}
+		} catch (error) {
+			taskReviewState = { error: 'Unable to update worker task.' };
+		} finally {
+			reviewingTaskId = null;
+		}
+	};
+
+	const materialSizeValue = (value: unknown) => {
+		if (typeof value === 'number' && Number.isFinite(value)) return value;
+		const parsed = Number(value);
+		return Number.isFinite(parsed) ? parsed : 0;
+	};
+
+	const formatFileSize = (bytes: number) => {
+		if (!Number.isFinite(bytes) || bytes <= 0) return '0 B';
+		const units = ['B', 'KB', 'MB', 'GB'];
+		const exponent = Math.min(Math.floor(Math.log(bytes) / Math.log(1024)), units.length - 1);
+		const value = bytes / Math.pow(1024, exponent);
+		return `${value.toFixed(exponent === 0 ? 0 : 1)} ${units[exponent]}`;
+	};
+
+	const generateFileId = () => {
+		if (typeof crypto !== 'undefined' && 'randomUUID' in crypto) {
+			return crypto.randomUUID();
+		}
+		return `${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
+	};
+
+	const handleTaskFileSelect = (event: Event) => {
+		const input = event.target as HTMLInputElement | null;
+		if (!input?.files) return;
+		const selections = Array.from(input.files).map((file) => ({ id: generateFileId(), file }));
+		if (selections.length === 0) return;
+		taskFiles = [...taskFiles, ...selections];
+		input.value = '';
+	};
+
+	const removeTaskFile = (fileId: string) => {
+		taskFiles = taskFiles.filter((entry) => entry.id !== fileId);
+	};
+
+	const resetTaskFiles = () => {
+		taskFiles = [];
+		if (taskFileInput) {
+			taskFileInput.value = '';
+		}
 	};
 
 
@@ -259,6 +396,9 @@
 
 		const form = event.currentTarget as HTMLFormElement;
 		const formData = new FormData(form);
+		taskFiles.forEach((entry) => {
+			formData.append('task_files', entry.file, entry.file.name);
+		});
 
 		try {
 			const response = await fetch('/api/admin/worker-tasks', {
@@ -277,6 +417,7 @@
 
 			taskFormState = { success: true };
 			form.reset();
+			resetTaskFiles();
 			await invalidateAll();
 		} catch (error) {
 			taskFormState = { error: 'Unable to create worker task.' };
@@ -523,9 +664,25 @@
 				</div>
 			</div>
 
+			<div class="flex flex-wrap gap-3 mb-6 border border-slate-muted/20 rounded-full p-2 bg-slate/30">
+				{#each adminTabs as tab}
+					<button
+						type="button"
+						class={`px-4 py-2 rounded-full text-sm font-semibold transition-colors ${
+							activeAdminTab === tab.id ? 'bg-blue-trust text-white' : 'text-slate-muted hover:text-white'
+						}`}
+						onclick={() => (activeAdminTab = tab.id)}
+					>
+						{tab.label}
+					</button>
+				{/each}
+			</div>
+
 			<!-- Admin Actions -->
-			<div class="grid gap-8 lg:grid-cols-2">
-				<div class="bg-navy rounded-lg p-8 border border-slate-muted/20">
+			{#if activeAdminTab === 'jobs' || activeAdminTab === 'tasks'}
+				<div class="grid gap-8 lg:grid-cols-2">
+					{#if activeAdminTab === 'jobs'}
+						<div class="bg-navy rounded-lg p-8 border border-slate-muted/20">
 					<div class="flex items-center justify-between mb-6">
 						<div>
 							<h2 class="heading-md text-white text-lg">Post New Job Opening</h2>
@@ -585,8 +742,10 @@
 						</button>
 					</form>
 				</div>
+					{/if}
 
-				<div class="bg-navy rounded-lg p-8 border border-slate-muted/20">
+					{#if activeAdminTab === 'tasks'}
+						<div class="bg-navy rounded-lg p-8 border border-slate-muted/20">
 					<div class="flex items-center justify-between mb-6">
 						<div>
 							<h2 class="heading-md text-white text-lg">Create Worker Task</h2>
@@ -646,14 +805,68 @@
 								<option value="completed">Completed</option>
 							</select>
 						</div>
+						<div>
+							<div class="flex items-center justify-between mb-2">
+								<label for="task_materials" class="text-sm text-slate-muted">Task materials (optional)</label>
+								<span class="text-xs text-slate-muted">PDF, CSV, ZIP, images</span>
+							</div>
+							<input
+								bind:this={taskFileInput}
+								id="task_materials"
+								name="task_files"
+								type="file"
+								class="hidden"
+								multiple
+								onchange={handleTaskFileSelect}
+							/>
+							<label
+								for="task_materials"
+								class="w-full flex items-center justify-center gap-2 px-4 py-3 border-2 border-dashed border-slate-muted/30 rounded text-sm text-slate-muted hover:border-blue-trust/40 hover:text-white hover:bg-slate-muted/10 transition-colors cursor-pointer"
+							>
+								<Upload class="w-4 h-4" />
+								{#if taskFiles.length > 0}
+									Add more files ({taskFiles.length} selected)
+								{:else}
+									Attach instructions or reference material
+								{/if}
+							</label>
+							{#if taskFiles.length === 0}
+								<p class="text-xs text-slate-muted mt-2">No files attached yet. You can remove files before publishing.</p>
+							{:else}
+								<ul class="mt-3 space-y-2">
+									{#each taskFiles as entry}
+										<li class="flex items-center justify-between bg-slate/40 border border-slate-muted/20 rounded px-3 py-2">
+											<div class="flex items-center gap-3">
+												<FileText class="w-4 h-4 text-blue-trust" />
+												<div>
+													<p class="text-sm text-white leading-tight">{entry.file.name}</p>
+													<p class="text-xs text-slate-muted">{formatFileSize(entry.file.size)}</p>
+												</div>
+											</div>
+											<button
+												type="button"
+												class="text-slate-muted hover:text-white transition-colors"
+												onclick={() => removeTaskFile(entry.id)}
+												aria-label="Remove file"
+											>
+												<Trash2 class="w-4 h-4" />
+											</button>
+										</li>
+									{/each}
+								</ul>
+							{/if}
+						</div>
 						<button type="submit" class="btn-primary w-full disabled:opacity-60" disabled={submittingTask}>
 							{submittingTask ? 'Assigning...' : 'Add Task'}
 						</button>
 					</form>
 				</div>
-			</div>
+					{/if}
+				</div>
+			{/if}
 
-			<div class="bg-navy rounded-lg p-6 border border-slate-muted/20">
+			{#if activeAdminTab === 'applications'}
+				<div class="bg-navy rounded-lg p-6 border border-slate-muted/20">
 				<div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between mb-4">
 					<h3 class="text-white font-semibold">Job Applications Pipeline</h3>
 					<span class="text-xs text-slate-muted uppercase">{jobApplications.length} applications</span>
@@ -855,9 +1068,10 @@
 					</div>
 				{/if}
 			</div>
+			{/if}
 
 			<!-- Live Data Tables -->
-			<div class="grid gap-8 lg:grid-cols-2">
+			{#if activeAdminTab === 'jobs'}
 				<div class="bg-navy rounded-lg p-6 border border-slate-muted/20">
 					<div class="flex justify-between items-center mb-4">
 						<h3 class="text-white font-semibold">Current Job Openings</h3>
@@ -914,6 +1128,9 @@
 					{/if}
 				</div>
 
+			{/if}
+
+			{#if activeAdminTab === 'tasks'}
 				<div class="bg-navy rounded-lg p-6 border border-slate-muted/20">
 					<div class="flex justify-between items-center mb-4">
 						<h3 class="text-white font-semibold">Recent Worker Tasks</h3>
@@ -928,6 +1145,18 @@
 							<strong class="block">{taskListState.error}</strong>
 							{#if taskListState.details}
 								<small class="text-red-200/80">{taskListState.details}</small>
+							{/if}
+						</div>
+					{/if}
+					{#if taskReviewState?.success}
+						<div class="mb-4 rounded border border-green-400/40 bg-green-500/10 text-green-200 text-sm px-4 py-2">
+							Task status updated.
+						</div>
+					{:else if taskReviewState?.error}
+						<div class="mb-4 rounded border border-red-400/40 bg-red-500/10 text-red-200 text-sm px-4 py-2">
+							<strong class="block">{taskReviewState.error}</strong>
+							{#if taskReviewState.details}
+								<small class="text-red-200/80">{taskReviewState.details}</small>
 							{/if}
 						</div>
 					{/if}
@@ -961,12 +1190,125 @@
 										<span>${formatReward(task.reward_amount)}</span>
 										<span>{formatDeadline(task.deadline)}</span>
 									</div>
+									{#if task.materials && task.materials.length > 0}
+										<div class="mt-3 pt-3 border-t border-slate-muted/10 space-y-2">
+											<p class="text-xs uppercase text-slate-muted tracking-wide flex items-center gap-1">
+												<Paperclip class="w-3 h-3" /> Task files
+											</p>
+											<ul class="space-y-2">
+												{#each task.materials as material}
+													<li>
+														<a
+															href={`/portal/task-files/${encodeURIComponent(material.path)}`}
+															target="_blank"
+															rel="noreferrer"
+															class="flex items-center justify-between bg-slate/40 border border-slate-muted/10 rounded px-3 py-2 text-sm text-slate-light hover:text-white hover:border-blue-trust/40 transition-colors"
+														>
+															<span class="flex items-center gap-2">
+																<FileText class="w-4 h-4 text-blue-trust" />
+																{material.name}
+															</span>
+															<span class="text-xs text-slate-muted">{formatFileSize(materialSizeValue(material.size))}</span>
+														</a>
+													</li>
+												{/each}
+											</ul>
+										</div>
+									{/if}
+									{#if task.review_comment}
+										<div class="mt-3 pt-3 border-t border-slate-muted/10">
+											<p class="text-xs uppercase text-slate-muted tracking-wide mb-1">Latest review comment</p>
+											<p class="text-sm text-slate-light bg-slate/40 border border-slate-muted/20 rounded px-3 py-2">
+												{task.review_comment}
+											</p>
+										</div>
+									{/if}
+									{#if task.submission_comment || (task.submission_files && task.submission_files.length > 0)}
+										<div class="mt-3 pt-3 border-t border-slate-muted/10 space-y-2">
+											<p class="text-xs uppercase text-slate-muted tracking-wide">Worker Submission</p>
+											{#if task.submission_comment}
+												<p class="text-sm text-slate-light bg-slate/40 border border-slate-muted/10 rounded px-3 py-2">
+													{task.submission_comment}
+												</p>
+											{/if}
+											{#if task.submission_files && task.submission_files.length > 0}
+												<ul class="space-y-2">
+													{#each task.submission_files as material}
+														<li>
+															<a
+																href={`/portal/task-results/${encodeURIComponent(material.path)}`}
+																target="_blank"
+																rel="noreferrer"
+																class="flex items-center justify-between bg-slate/40 border border-slate-muted/10 rounded px-3 py-2 text-sm text-slate-light hover:text-white hover:border-blue-trust/40 transition-colors"
+															>
+																<span class="flex items-center gap-2">
+																	<FileText class="w-4 h-4 text-blue-trust" />
+																	{material.name}
+																</span>
+																<span class="text-xs text-slate-muted">{formatFileSize(materialSizeValue(material.size))}</span>
+															</a>
+														</li>
+													{/each}
+												</ul>
+											{/if}
+										</div>
+									{/if}
+									{#if normalizeStatus(task.status) === 'submitted'}
+										<div class="mt-3 pt-3 border-t border-slate-muted/10 space-y-3">
+											<div>
+												<label class="block text-xs uppercase text-slate-muted tracking-wide mb-1" for={`review-comment-${task.id}`}>
+													Review notes
+												</label>
+												<textarea
+													id={`review-comment-${task.id}`}
+													rows="2"
+													class="w-full bg-slate border border-slate-muted/30 rounded px-3 py-2 text-sm text-white focus:outline-none focus:border-blue-trust"
+													placeholder="Share what needs adjustment before approval."
+													value={getReviewComment(task.id)}
+													oninput={(event) =>
+														(reviewComments = {
+															...reviewComments,
+															[task.id]: (event.currentTarget as HTMLTextAreaElement).value
+														})}
+												></textarea>
+											</div>
+											<div class="flex flex-wrap gap-3">
+											<button
+												type="button"
+												class="px-4 py-2 rounded bg-green-500/10 text-green-300 text-sm border border-green-400/40 disabled:opacity-50"
+												onclick={() => handleReviewTask(task.id, 'accepted')}
+												disabled={reviewActionPending(task.id, 'accepted')}
+											>
+												{reviewActionPending(task.id, 'accepted') ? 'Approving…' : 'Accept Task'}
+											</button>
+											<button
+												type="button"
+												class="px-4 py-2 rounded bg-red-500/10 text-red-300 text-sm border border-red-400/40 disabled:opacity-50"
+												onclick={() => handleReviewTask(task.id, 'denied')}
+												disabled={reviewActionPending(task.id, 'denied')}
+											>
+												{reviewActionPending(task.id, 'denied') ? 'Updating…' : 'Request Changes'}
+											</button>
+											</div>
+										</div>
+									{:else if normalizeStatus(task.status) === 'denied'}
+										<div class="mt-3 pt-3 border-t border-slate-muted/10">
+											<button
+												type="button"
+												class="px-4 py-2 rounded bg-blue-trust/10 text-blue-trust text-sm border border-blue-trust/50 disabled:opacity-50"
+												onclick={() => handleReviewTask(task.id, 'in_progress')}
+												disabled={reviewActionPending(task.id, 'in_progress')}
+											>
+												{reviewActionPending(task.id, 'in_progress') ? 'Reopening…' : 'Reopen for Worker'}
+											</button>
+										</div>
+									{/if}
 								</div>
 							{/each}
 						</div>
 					{/if}
 				</div>
-			</div>
+			{/if}
 		</div>
 	</div>
 {/if}

@@ -1,16 +1,16 @@
 import { createServerClient } from '@supabase/ssr';
 import { type Handle, redirect, error as kitError } from '@sveltejs/kit';
 import { env } from '$env/dynamic/public';
-import { verifySessionToken, type SessionPayload } from '$lib/server/jwt';
+import { verifySessionToken, type SessionPayload, createSessionToken } from '$lib/server/jwt';
 import { getPortalUrlForRole, type PortalRole } from '$lib/utils/portalConfig';
 import { serverPortalConfig } from '$lib/utils/portalConfig.server';
 
 type AllowedRole = 'admin' | 'specialist' | 'client';
 
 // Define protected routes and their allowed roles
-const PROTECTED_ROUTES: { path: string; roles: AllowedRole[] } = [
+const PROTECTED_ROUTES: { path: string; roles: AllowedRole[] }[] = [
     { path: '/dashboard', roles: ['admin'] },
-    { path: '/portal/worker', roles: ['specialist', 'admin'] },
+    { path: '/portal/worker', roles: ['specialist'] },
     { path: '/portal/candidate', roles: ['client'] },
     { path: '/portal/resume', roles: ['client', 'admin'] },
 ];
@@ -90,17 +90,51 @@ export const handle: Handle = async ({ event, resolve }) => {
     event.locals.user = user;
     event.locals.role = 'anon'; // default
 
+    const refreshSessionToken = async (payload: SessionPayload) => {
+        try {
+            const token = await createSessionToken(payload);
+            event.cookies.set('session_jwt', token, {
+                httpOnly: true,
+                sameSite: 'lax',
+                secure: event.url.protocol === 'https:',
+                path: '/',
+                maxAge: 60 * 60 * 24,
+            });
+        } catch (error) {
+            console.error('Failed to refresh session token', error);
+        }
+    };
+
     // 3. Check Permissions (RBAC) if user is logged in
-    if (user && sessionPayload && sessionPayload.sub === user.id) {
-        event.locals.role = sessionPayload.role || 'client';
-    } else if (user) {
+    if (user) {
+        let resolvedRole: AllowedRole = 'client';
+
+        if (sessionPayload && sessionPayload.sub === user.id) {
+            resolvedRole = (sessionPayload.role as AllowedRole) || 'client';
+        } else {
+            sessionPayload = null;
+        }
+
         const { data: profile } = await event.locals.supabase
             .from('profiles')
             .select('role')
             .eq('id', user.id)
             .single();
 
-        event.locals.role = profile?.role || 'client';
+        const profileRole = (profile?.role as AllowedRole) || null;
+
+        if (profileRole && profileRole !== resolvedRole) {
+            resolvedRole = profileRole;
+            if (sessionPayload) {
+                await refreshSessionToken({
+                    ...sessionPayload,
+                    role: profileRole,
+                });
+                sessionPayload = { ...sessionPayload, role: profileRole };
+            }
+        }
+
+        event.locals.role = resolvedRole;
     } else if (sessionPayload) {
         // Invalid session (no Supabase user but JWT still present)
         event.cookies.delete('session_jwt', { path: '/' });
