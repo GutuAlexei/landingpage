@@ -102,9 +102,11 @@ function writeEnvFile() {
 		SMTP_HOST: [],
 		SMTP_PORT: [],
 		SMTP_SECURE: [],
-		SMTP_USER: [],
-		SMTP_NO_REPLY_PASS: [],
-		SMTP_NOTIFICATION_TO: []
+		SMTP_OPERATIONS_USER: [],
+		SMTP_NOTIFICATION_TO_OPERATIONS: [],
+		SMTP_CAREERS_USER: [],
+		SMTP_NOTIFICATION_TO_CAREERS: [],
+		SMTP_NO_REPLY_PASS: []
 	};
 
 	const lines = [];
