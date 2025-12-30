@@ -44,9 +44,11 @@ const envDefinitions = [
 	{ key: 'SMTP_HOST', allowStageDefault: true, sensitive: true },
 	{ key: 'SMTP_PORT', allowStageDefault: true, sensitive: true },
 	{ key: 'SMTP_SECURE', allowStageDefault: true, sensitive: true },
-	{ key: 'SMTP_USER', allowStageDefault: true, sensitive: true },
 	{ key: 'SMTP_NO_REPLY_PASS', sensitive: true },
-	{ key: 'SMTP_NOTIFICATION_TO', allowStageDefault: true, sensitive: true }
+	{ key: 'SMTP_OPERATIONS_USER', allowStageDefault: true, sensitive: true },
+	{ key: 'SMTP_NOTIFICATION_TO_OPERATIONS', allowStageDefault: true, sensitive: true },
+	{ key: 'SMTP_CAREERS_USER', allowStageDefault: true, sensitive: true },
+	{ key: 'SMTP_NOTIFICATION_TO_CAREERS', allowStageDefault: true, sensitive: true }
 ];
 
 function getEnvValue(definition) {
