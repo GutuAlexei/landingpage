@@ -60,8 +60,8 @@
 				<h2 class="heading-sm text-navy mt-8 mb-4">8. Contact</h2>
 				<p>
 					For questions about these Terms, contact: 
-					<a href="mailto:legal@solidusgrid.com" class="text-blue-trust hover:underline">
-						legal@solidusgrid.com
+					<a href="mailto:operations@solidusgrid.com" class="text-blue-trust hover:underline">
+						operations@solidusgrid.com
 					</a>
 				</p>
 

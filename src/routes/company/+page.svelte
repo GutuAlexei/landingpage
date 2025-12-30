@@ -103,8 +103,8 @@
 			</p>
 			<p class="text-slate-light">
 				For partnership inquiries or enterprise contracts, contact our business development team at
-				<a href="mailto:enterprise@solidusgrid.com" class="text-blue-trust hover:underline font-medium">
-					enterprise@solidusgrid.com
+				<a href="mailto:operations@solidusgrid.com" class="text-blue-trust hover:underline font-medium">
+					operations@solidusgrid.com
 				</a>
 			</p>
 		</div>

@@ -42,8 +42,8 @@
 				<h2 class="heading-sm text-navy mt-8 mb-4">5. Contact Us</h2>
 				<p>
 					For privacy-related inquiries, please contact us at: 
-					<a href="mailto:privacy@solidusgrid.com" class="text-blue-trust hover:underline">
-						privacy@solidusgrid.com
+					<a href="mailto:operations@solidusgrid.com" class="text-blue-trust hover:underline">
+						operations@solidusgrid.com
 					</a>
 				</p>
 

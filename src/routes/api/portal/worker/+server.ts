@@ -50,7 +50,7 @@ const workerActionRules: Record<
 		update: () => ({ status: 'in_progress' })
 	},
 	submitted: {
-		allowed: ['in_progress'],
+		allowed: ['in_progress', 'submitted'],
 		requireAssignment: true,
 		update: () => ({ status: 'submitted' })
 	}
@@ -113,6 +113,7 @@ type ParsedActionPayload = {
 	action: WorkerAction;
 	comment?: string;
 	files?: File[];
+	keptFilesJSON?: string;
 };
 
 const parseActionPayload = async (request: Request): Promise<ParsedActionPayload | null> => {
@@ -123,13 +124,14 @@ const parseActionPayload = async (request: Request): Promise<ParsedActionPayload
 		const taskId = (formData.get('task_id') ?? '').toString().trim();
 		const action = (formData.get('status') ?? formData.get('action') ?? '').toString().trim() as WorkerAction;
 		const comment = formData.get('comment')?.toString() ?? '';
+		const keptFilesJSON = formData.get('kept_files')?.toString() ?? '[]';
 		const files = formData
 			.getAll('result_files')
 			.filter((value): value is File => value instanceof File && value.size > 0);
 
 		if (!taskId || !action) return null;
 
-		return { taskId, action, comment, files };
+		return { taskId, action, comment, keptFilesJSON, files };
 	}
 
 	const payload = await request.json().catch(() => null);
@@ -149,9 +151,28 @@ export const GET: RequestHandler = async ({ locals }) => {
 	}
 
 	try {
+		const { data: profile } = await locals.supabase
+			.from('profiles')
+			.select('role')
+			.eq('id', locals.user.id)
+			.maybeSingle();
+
+		const userRole = profile?.role ?? 'general';
+
 		const data = await getWorkerTasks(locals.supabase, locals.user.id);
 
-		const tasks = data.map((task) => ({
+		const filtered = data.filter(t => {
+			if (t.assigned_to === locals.user!.id) return true; // Always see assigned tasks
+			if (userRole === 'admin') return true; // Admins see all
+			if (!t.task_type) return true; // General tasks visible to all
+
+			// Simple mapping or exact match
+			// If user has "Verification Specialist" role, we might need fuzzy match or normalized slug
+			// For now assuming the profile.role stores the slug (e.g. 'verification')
+			return t.task_type === userRole || userRole.includes(t.task_type);
+		});
+
+		const tasks = filtered.map((task) => ({
 			...task,
 			reward_display: formatReward(task.reward_amount),
 			deadline_display: formatDeadline(task.deadline)
@@ -232,8 +253,8 @@ export const POST: RequestHandler = async ({ locals, request }) => {
 		const previousResultPaths =
 			Array.isArray(task.submission_files) && task.submission_files.length > 0
 				? task.submission_files
-						.map((entry: { path?: string }) => entry?.path)
-						.filter((path): path is string => Boolean(path))
+					.map((entry: { path?: string }) => entry?.path)
+					.filter((path): path is string => Boolean(path))
 				: [];
 
 		if (action === 'submitted') {
@@ -241,9 +262,14 @@ export const POST: RequestHandler = async ({ locals, request }) => {
 			if (comment.length === 0) {
 				return json({ error: 'Submission notes are required.' }, { status: 400 });
 			}
+
 			const files = parsed.files ?? [];
-			if (files.length === 0) {
-				return json({ error: 'Please attach at least one deliverable file.' }, { status: 400 });
+			const keptFilesJSON = parsed.keptFilesJSON ?? '[]';
+			const keptFilePaths = new Set(JSON.parse(keptFilesJSON));
+
+			// Validate at least one file exists (either new or kept)
+			if (files.length === 0 && keptFilePaths.size === 0) {
+				return json({ error: 'Please submit at least one deliverable file (new or existing).' }, { status: 400 });
 			}
 
 			try {
@@ -255,9 +281,22 @@ export const POST: RequestHandler = async ({ locals, request }) => {
 				);
 			}
 
+			// Filter previous files to keep only those requested
+			const keptExistingFiles = Array.isArray(task.submission_files)
+				? task.submission_files.filter((f: any) => keptFilePaths.has(f.path))
+				: [];
+
+			// Calculate files to remove (previous - kept)
+			const filesToRemove = previousResultPaths.filter(path => !keptFilePaths.has(path));
+
 			updatePayload.submission_comment = comment;
-			updatePayload.submission_files = uploadedResults;
+			updatePayload.submission_files = [...keptExistingFiles, ...uploadedResults];
 			updatePayload.review_comment = null;
+
+			// Queue removal of un-kept files
+			if (filesToRemove.length > 0) {
+				await removeResultFiles(filesToRemove, locals.supabase).catch(() => { /* ignore */ });
+			}
 		}
 
 		let query = locals.supabase
@@ -280,12 +319,6 @@ export const POST: RequestHandler = async ({ locals, request }) => {
 				});
 			}
 			throw updateError;
-		}
-
-		if (action === 'submitted' && previousResultPaths.length > 0) {
-			await removeResultFiles(previousResultPaths, locals.supabase).catch(() => {
-				/* ignore cleanup */
-			});
 		}
 
 		return json({ success: true, task: updated });

@@ -18,6 +18,7 @@ export type WorkerTaskRecord = {
 	reward_amount: number;
 	deadline: string | null;
 	status: string;
+	task_type: string | null;
 	materials: TaskMaterial[];
 };
 
@@ -42,16 +43,17 @@ export async function createWorkerTask(record: WorkerTaskRecord, accessToken: st
 			'Content-Type': 'application/json',
 			Prefer: 'return=representation'
 		},
-	body: JSON.stringify({
-		p_title: record.title,
-		p_description: record.description,
-		p_assigned_to: record.assigned_to,
-		p_reward_amount: record.reward_amount,
-		p_deadline: record.deadline,
-		p_status: record.status,
-		p_materials: record.materials ?? []
-	})
-});
+		body: JSON.stringify({
+			p_title: record.title,
+			p_description: record.description,
+			p_assigned_to: record.assigned_to,
+			p_reward_amount: record.reward_amount,
+			p_deadline: record.deadline,
+			p_status: record.status,
+			p_task_type: record.task_type,
+			p_materials: record.materials ?? []
+		})
+	});
 
 	if (!response.ok) {
 		const errorText = await response.text();

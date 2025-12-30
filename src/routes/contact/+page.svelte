@@ -54,10 +54,10 @@
 				<li>London · Remote-first · GMT</li>
 			</ul>
 			<a
-				href="mailto:partnerships@solidusgrid.com"
+				href="mailto:operations@solidusgrid.com"
 				class="inline-flex items-center gap-2 text-blue-trust hover:text-blue-300 font-medium"
 			>
-				partnerships@solidusgrid.com
+				operations@solidusgrid.com
 			</a>
 		</div>
 
@@ -90,17 +90,17 @@
 		<div class="space-y-2">
 			<h3 class="text-white font-semibold text-base">Trust & Safety</h3>
 			<p>Security questionnaires and vendor due diligence.</p>
-			<a href="mailto:trust@solidusgrid.com" class="text-blue-trust hover:text-blue-300">trust@solidusgrid.com</a>
+			<a href="mailto:operations@solidusgrid.com" class="text-blue-trust hover:text-blue-300">operations@solidusgrid.com</a>
 		</div>
 		<div class="space-y-2">
 			<h3 class="text-white font-semibold text-base">Careers</h3>
 			<p>Questions about specialist cohorts or job applications.</p>
-			<a href="mailto:talent@solidusgrid.com" class="text-blue-trust hover:text-blue-300">talent@solidusgrid.com</a>
+			<a href="mailto:careers@solidusgrid.com" class="text-blue-trust hover:text-blue-300">careers@solidusgrid.com</a>
 		</div>
 		<div class="space-y-2">
 			<h3 class="text-white font-semibold text-base">Media & Press</h3>
 			<p>Briefings, speaking requests, and analyst research.</p>
-			<a href="mailto:press@solidusgrid.com" class="text-blue-trust hover:text-blue-300">press@solidusgrid.com</a>
+			<a href="mailto:operations@solidusgrid.com" class="text-blue-trust hover:text-blue-300">operations@solidusgrid.com</a>
 		</div>
 	</div>
 </section>

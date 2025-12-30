@@ -144,6 +144,13 @@
 	let taskFiles = $state<PendingTaskFile[]>([]);
 	let taskFileInput = $state<HTMLInputElement | null>(null);
 
+	const pendingTaskCount = $derived(
+		data.workerTasks.filter((t) => (t.status ?? 'pending') === 'submitted').length
+	);
+	const pendingApplicationCount = $derived(
+		jobApplications.filter((a) => a.status === 'new').length
+	);
+
 	$effect(() => {
 		const list = data.jobApplications ?? [];
 		jobApplications = list;
@@ -178,6 +185,11 @@
 
 	const isDecisionStatus = (status: string | null | undefined) =>
 		status === 'accepted' || status === 'rejected';
+
+	const shouldShowInterviewDetails = (status: string | null | undefined) => {
+		const normalized = status ?? '';
+		return normalized !== 'rejected' && normalized !== 'declined';
+	};
 
 	const setApplicationCollapsed = (applicationId: string, collapsed: boolean) => {
 		collapsedApplications = { ...collapsedApplications, [applicationId]: collapsed };
@@ -498,16 +510,25 @@
 		const form = event.currentTarget as HTMLFormElement;
 		const formData = new FormData(form);
 
-		const payload = {
+		const payload: Record<string, unknown> = {
 			applicationId,
 			status: formData.get('status')?.toString(),
-			interview_at: formData.get('interview_at')?.toString() || null,
-			interview_mode: formData.get('interview_mode')?.toString() || null,
-			interviewer: formData.get('interviewer')?.toString() || null,
 			admin_notes: formData.get('admin_notes')?.toString() || null,
 			decision_notes: formData.get('decision_notes')?.toString() || null,
 			send_email: formData.get('send_email') === 'on'
 		};
+
+		if (formData.has('interview_at')) {
+			payload.interview_at = formData.get('interview_at')?.toString() || null;
+		}
+
+		if (formData.has('interview_mode')) {
+			payload.interview_mode = formData.get('interview_mode')?.toString() || null;
+		}
+
+		if (formData.has('interviewer')) {
+			payload.interviewer = formData.get('interviewer')?.toString() || null;
+		}
 
 		try {
 			const response = await fetch('/api/admin/job-applications', {
@@ -668,12 +689,22 @@
 				{#each adminTabs as tab}
 					<button
 						type="button"
-						class={`px-4 py-2 rounded-full text-sm font-semibold transition-colors ${
+						class={`px-4 py-2 rounded-full text-sm font-semibold transition-colors flex items-center gap-2 ${
 							activeAdminTab === tab.id ? 'bg-blue-trust text-white' : 'text-slate-muted hover:text-white'
 						}`}
 						onclick={() => (activeAdminTab = tab.id)}
 					>
 						{tab.label}
+						{#if tab.id === 'tasks' && pendingTaskCount > 0}
+							<span class="bg-blue-500 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full min-w-[1.25rem] text-center leading-none">
+								{pendingTaskCount}
+							</span>
+						{/if}
+						{#if tab.id === 'applications' && pendingApplicationCount > 0}
+							<span class="bg-blue-500 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full min-w-[1.25rem] text-center leading-none">
+								{pendingApplicationCount}
+							</span>
+						{/if}
 					</button>
 				{/each}
 			</div>
@@ -797,13 +828,24 @@
 								<input id="deadline" name="deadline" type="datetime-local" class="w-full bg-slate border border-slate-muted/30 rounded px-4 py-2 text-white focus:outline-none focus:border-blue-trust" />
 							</div>
 						</div>
-						<div>
-							<label for="status" class="block text-sm text-slate-muted mb-1">Initial status</label>
-							<select id="status" name="status" class="w-full bg-slate border border-slate-muted/30 rounded px-4 py-2 text-white focus:outline-none focus:border-blue-trust">
-								<option value="pending">Pending</option>
-								<option value="in_progress">In Progress</option>
-								<option value="completed">Completed</option>
-							</select>
+						<div class="grid md:grid-cols-2 gap-4">
+							<div>
+								<label for="task_type" class="block text-sm text-slate-muted mb-1">Task Type</label>
+								<select id="task_type" name="task_type" class="w-full bg-slate border border-slate-muted/30 rounded px-4 py-2 text-white focus:outline-none focus:border-blue-trust">
+									<option value="">General (All)</option>
+									<option value="verification">Verification</option>
+									<option value="data_entry">Data Entry</option>
+									<option value="compliance">Compliance</option>
+								</select>
+							</div>
+							<div>
+								<label for="status" class="block text-sm text-slate-muted mb-1">Initial status</label>
+								<select id="status" name="status" class="w-full bg-slate border border-slate-muted/30 rounded px-4 py-2 text-white focus:outline-none focus:border-blue-trust">
+									<option value="pending">Pending</option>
+									<option value="in_progress">In Progress</option>
+									<option value="completed">Completed</option>
+								</select>
+							</div>
 						</div>
 						<div>
 							<div class="flex items-center justify-between mb-2">
@@ -933,22 +975,24 @@
 									</div>
 								{:else}
 									<div class="flex flex-wrap gap-3 mb-4">
-										<button
-											type="button"
-											class="px-4 py-2 rounded bg-green-500/10 text-green-300 text-sm border border-green-400/40 disabled:opacity-50"
-											onclick={() => quickUpdateApplicationStatus(application.id, 'accepted', true)}
-											disabled={quickStatusUpdating === application.id + 'accepted'}
-										>
-											{quickStatusUpdating === application.id + 'accepted' ? 'Updating...' : 'Accept'}
-										</button>
-										<button
-											type="button"
-											class="px-4 py-2 rounded bg-red-500/10 text-red-300 text-sm border border-red-400/40 disabled:opacity-50"
-											onclick={() => quickUpdateApplicationStatus(application.id, 'rejected', true)}
-											disabled={quickStatusUpdating === application.id + 'rejected'}
-										>
-											{quickStatusUpdating === application.id + 'rejected' ? 'Updating...' : 'Decline'}
-										</button>
+										{#if !isDecisionStatus(application.status)}
+											<button
+												type="button"
+												class="px-4 py-2 rounded bg-green-500/10 text-green-300 text-sm border border-green-400/40 disabled:opacity-50"
+												onclick={() => quickUpdateApplicationStatus(application.id, 'accepted', true)}
+												disabled={quickStatusUpdating === application.id + 'accepted'}
+											>
+												{quickStatusUpdating === application.id + 'accepted' ? 'Updating...' : 'Accept'}
+											</button>
+											<button
+												type="button"
+												class="px-4 py-2 rounded bg-red-500/10 text-red-300 text-sm border border-red-400/40 disabled:opacity-50"
+												onclick={() => quickUpdateApplicationStatus(application.id, 'rejected', true)}
+												disabled={quickStatusUpdating === application.id + 'rejected'}
+											>
+												{quickStatusUpdating === application.id + 'rejected' ? 'Updating...' : 'Decline'}
+											</button>
+										{/if}
 										<div class="flex-1 flex justify-end mt-[-0.5rem]">
 											<button
 												type="button"
@@ -963,11 +1007,11 @@
 									</div>
 
 									<form class="grid gap-4 md:grid-cols-2" onsubmit={(event) => handleUpdateApplication(event, application.id)}>
-										<div>
-											<label class="block text-sm text-slate-muted mb-1" for={`status-${application.id}`}>Status</label>
-											<select
-												id={`status-${application.id}`}
-												name="status"
+									<div>
+										<label class="block text-sm text-slate-muted mb-1" for={`status-${application.id}`}>Status</label>
+										<select
+											id={`status-${application.id}`}
+											name="status"
 												class="w-full bg-slate border border-slate-muted/30 rounded px-4 py-2 text-white focus:outline-none focus:border-blue-trust"
 												value={application.status}
 											>
@@ -977,49 +1021,51 @@
 											</select>
 										</div>
 
-									<div>
-										<label class="block text-sm text-slate-muted mb-1" for={`interview-${application.id}`}>
-											{application.status === 'accepted' ? 'First day meeting' : 'Interview date'}
-										</label>
-										<input
-											type="datetime-local"
-											id={`interview-${application.id}`}
-											name="interview_at"
-											class="w-full bg-slate border border-slate-muted/30 rounded px-4 py-2 text-white focus:outline-none focus:border-blue-trust"
-											value={toLocalInputValue(application.interview_scheduled_at)}
-										/>
-										{#if application.status === 'accepted'}
-											<p class="text-xs text-slate-muted mt-1">Schedule their onboarding kick-off.</p>
-										{/if}
-									</div>
+									{#if shouldShowInterviewDetails(application.status)}
+										<div>
+											<label class="block text-sm text-slate-muted mb-1" for={`interview-${application.id}`}>
+												{application.status === 'accepted' ? 'First day meeting' : 'Interview date'}
+											</label>
+											<input
+												type="datetime-local"
+												id={`interview-${application.id}`}
+												name="interview_at"
+												class="w-full bg-slate border border-slate-muted/30 rounded px-4 py-2 text-white focus:outline-none focus:border-blue-trust"
+												value={toLocalInputValue(application.interview_scheduled_at)}
+											/>
+											{#if application.status === 'accepted'}
+												<p class="text-xs text-slate-muted mt-1">Schedule their onboarding kick-off.</p>
+											{/if}
+										</div>
 
-									<div>
-										<label class="block text-sm text-slate-muted mb-1" for={`mode-${application.id}`}>
-											{application.status === 'accepted' ? 'Meeting details' : 'Interview mode'}
-										</label>
-										<input
-											type="text"
-											id={`mode-${application.id}`}
-											name="interview_mode"
-											class="w-full bg-slate border border-slate-muted/30 rounded px-4 py-2 text-white focus:outline-none focus:border-blue-trust"
-											value={application.interview_mode ?? ''}
-											placeholder={application.status === 'accepted' ? 'Location / video link' : 'Zoom / On-site / Phone'}
-										/>
-									</div>
+										<div>
+											<label class="block text-sm text-slate-muted mb-1" for={`mode-${application.id}`}>
+												{application.status === 'accepted' ? 'Meeting details' : 'Interview mode'}
+											</label>
+											<input
+												type="text"
+												id={`mode-${application.id}`}
+												name="interview_mode"
+												class="w-full bg-slate border border-slate-muted/30 rounded px-4 py-2 text-white focus:outline-none focus:border-blue-trust"
+												value={application.interview_mode ?? ''}
+												placeholder={application.status === 'accepted' ? 'Location / video link' : 'Zoom / On-site / Phone'}
+											/>
+										</div>
 
-									<div>
-										<label class="block text-sm text-slate-muted mb-1" for={`interviewer-${application.id}`}>
-											{application.status === 'accepted' ? 'Onboarding host' : 'Interviewer'}
-										</label>
-										<input
-											type="text"
-											id={`interviewer-${application.id}`}
-											name="interviewer"
-											class="w-full bg-slate border border-slate-muted/30 rounded px-4 py-2 text-white focus:outline-none focus:border-blue-trust"
-											value={application.interviewer ?? ''}
-											placeholder={application.status === 'accepted' ? 'Assign onboarding lead' : 'Assign interviewer'}
-										/>
-									</div>
+										<div>
+											<label class="block text-sm text-slate-muted mb-1" for={`interviewer-${application.id}`}>
+												{application.status === 'accepted' ? 'Onboarding host' : 'Interviewer'}
+											</label>
+											<input
+												type="text"
+												id={`interviewer-${application.id}`}
+												name="interviewer"
+												class="w-full bg-slate border border-slate-muted/30 rounded px-4 py-2 text-white focus:outline-none focus:border-blue-trust"
+												value={application.interviewer ?? ''}
+												placeholder={application.status === 'accepted' ? 'Assign onboarding lead' : 'Assign interviewer'}
+											/>
+										</div>
+									{/if}
 
 										<div class="md:col-span-2">
 											<label class="block text-sm text-slate-muted mb-1" for={`admin-notes-${application.id}`}>Internal notes</label>

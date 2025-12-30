@@ -1,23 +1,52 @@
 import nodemailer from 'nodemailer';
-import { env } from '$env/dynamic/private';
+import { env as privateEnv } from '$env/dynamic/private';
+import { env as publicEnv } from '$env/dynamic/public';
 
-const smtpPassword = env.SMTP_NO_REPLY_PASS;
-const notificationRecipient = env.SMTP_NOTIFICATION_TO || env.SMTP_USER || 'operations@solidusgrid.com';
 const SITE_FALLBACK = 'http://localhost:5173';
 
-const transporter = nodemailer.createTransport({
-    host: env.SMTP_HOST || 'smtp.gmail.com',
-    port: parseInt(env.SMTP_PORT || '587'),
-    secure: env.SMTP_SECURE === 'true', // true for 465, false for other ports
+// Operations transporter
+const operationsUser = privateEnv.SMTP_OPERATIONS_USER || 'operations@solidusgrid.com';
+const operationsPassword = privateEnv.SMTP_NO_REPLY_PASS;
+const operationsNotificationRecipient =
+    privateEnv.SMTP_NOTIFICATION_TO_OPERATIONS || 'operations@solidusgrid.com';
+
+const operationsTransporter = nodemailer.createTransport({
+    host: privateEnv.SMTP_HOST || 'smtp.gmail.com',
+    port: parseInt(privateEnv.SMTP_PORT || '587'),
+    secure: privateEnv.SMTP_SECURE === 'true',
     auth: {
-        user: env.SMTP_USER,
-        pass: smtpPassword
+        user: operationsUser,
+        pass: operationsPassword
     }
 });
 
-function ensureMailCredentials() {
-    if (!env.SMTP_USER || !smtpPassword) {
-        const error = new Error('SMTP credentials missing. Check SMTP_USER and SMTP_NO_REPLY_PASS.');
+// Careers transporter (for job applications)
+const careersUser = privateEnv.SMTP_CAREERS_USER || 'careers@solidusgrid.com';
+const careersPassword = privateEnv.SMTP_CAREERS_PASS;
+const careersNotificationRecipient =
+    privateEnv.SMTP_NOTIFICATION_TO_CAREERS || 'careers@solidusgrid.com';
+
+const careersTransporter = nodemailer.createTransport({
+    host: privateEnv.SMTP_HOST || 'smtp.gmail.com',
+    port: parseInt(privateEnv.SMTP_PORT || '587'),
+    secure: privateEnv.SMTP_SECURE === 'true',
+    auth: {
+        user: careersUser,
+        pass: careersPassword
+    }
+});
+
+function ensureOperationsCredentials() {
+    if (!operationsUser || !operationsPassword) {
+        const error = new Error('Operations SMTP credentials missing. Check SMTP_OPERATIONS_USER and SMTP_NO_REPLY_PASS.');
+        console.warn(error.message);
+        throw error;
+    }
+}
+
+function ensureCareersCredentials() {
+    if (!careersUser || !careersPassword) {
+        const error = new Error('Careers SMTP credentials missing. Check SMTP_CAREERS_USER and SMTP_CAREERS_PASS.');
         console.warn(error.message);
         throw error;
     }
@@ -29,7 +58,10 @@ function buildResumeLink(resumePath: string | null | undefined) {
         return resumePath;
     }
 
-    const baseUrl = (env.PUBLIC_SITE_URL || env.PUBLIC_ADMIN_URL || SITE_FALLBACK).replace(/\/$/, '');
+    const baseUrl = (publicEnv.PUBLIC_SITE_URL || publicEnv.PUBLIC_ADMIN_URL || SITE_FALLBACK).replace(
+        /\/$/,
+        ''
+    );
     let cleanedPath = resumePath.replace(/^\/+/, '');
     cleanedPath = cleanedPath.replace(/^portal\/resume\//, '');
     const encoded = encodeURIComponent(cleanedPath);
@@ -37,7 +69,7 @@ function buildResumeLink(resumePath: string | null | undefined) {
 }
 
 export const sendAdminNotification = async (jobTitle: string, userEmail: string, userName: string, resumeUrl: string) => {
-    ensureMailCredentials();
+    ensureCareersCredentials();
 
     const resumeLink = buildResumeLink(resumeUrl);
     const resumeMarkup = resumeLink
@@ -45,8 +77,8 @@ export const sendAdminNotification = async (jobTitle: string, userEmail: string,
         : '<p><strong>Resume URL:</strong> Not available</p>';
 
     const mailOptions = {
-        from: `"SolidusGrid System" <${env.SMTP_USER}>`,
-        to: notificationRecipient,
+        from: `"SolidusGrid Careers" <${careersUser}>`,
+        to: careersNotificationRecipient,
         subject: `[New Application] ${jobTitle} - ${userName}`,
         html: `
             <h2>New Job Application Received</h2>
@@ -59,11 +91,11 @@ export const sendAdminNotification = async (jobTitle: string, userEmail: string,
     };
 
     try {
-        const info = await transporter.sendMail(mailOptions);
-        console.log('Email sent: %s', info.messageId);
+        const info = await careersTransporter.sendMail(mailOptions);
+        console.log('Careers notification sent: %s', info.messageId);
         return info;
     } catch (error) {
-        console.error('Error sending email:', error);
+        console.error('Error sending careers notification:', error);
         throw error;
     }
 };
@@ -79,10 +111,21 @@ type ApplicationStatusPayload = {
     notes?: string | null;
 };
 
+function formatSchedule(value?: string | null) {
+    if (!value) return null;
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return null;
+    return date.toLocaleString();
+}
+
+const hasFirstDayMeetingDetails = (payload: ApplicationStatusPayload) => {
+    return Boolean(formatSchedule(payload.interviewAt) || payload.interviewMode || payload.interviewer);
+};
+
 function buildStatusMessage(payload: ApplicationStatusPayload) {
     const status = payload.status;
     if (status === 'interview_scheduled') {
-        const when = payload.interviewAt ? new Date(payload.interviewAt).toLocaleString() : 'TBD';
+        const when = formatSchedule(payload.interviewAt) ?? 'TBD';
         const mode = payload.interviewMode ? ` via ${payload.interviewMode}` : '';
         return `
             <p>We'd like to invite you to an interview for <strong>${payload.jobTitle}</strong>.</p>
@@ -93,19 +136,34 @@ function buildStatusMessage(payload: ApplicationStatusPayload) {
     }
 
     if (status === 'accepted') {
-        return `
-            <p>Congratulations! We'd like to move forward with you for <strong>${payload.jobTitle}</strong>.</p>
-            ${payload.notes ? `<p>${payload.notes}</p>` : ''}
-        `;
+        const when = formatSchedule(payload.interviewAt);
+        const hasDetails = Boolean(when || payload.interviewMode || payload.interviewer);
+
+        let content = `<p>Congratulations! We'd like to move forward with you for <strong>${payload.jobTitle}</strong>.</p>`;
+
+        if (hasDetails) {
+            content += `<p>Here are your first day meeting details:</p><ul>`;
+            if (when) content += `<li><strong>When:</strong> ${when}</li>`;
+            if (payload.interviewMode) content += `<li><strong>Where:</strong> ${payload.interviewMode}</li>`;
+            if (payload.interviewer) content += `<li><strong>Host:</strong> ${payload.interviewer}</li>`;
+            content += `</ul>`;
+        } else {
+            content += `<p>We will follow up with your first day meeting details shortly.</p>`;
+        }
+
+        if (payload.notes) {
+            content += `<p>${payload.notes}</p>`;
+        }
+
+        return content;
     }
 
     if (status === 'declined' || status === 'rejected') {
         return `
             <p>Thank you for applying to <strong>${payload.jobTitle}</strong>. We appreciate your interest.</p>
-            ${
-                payload.notes
-                    ? `<p>${payload.notes}</p>`
-                    : '<p>After careful consideration, we will not be moving forward at this time.</p>'
+            ${payload.notes
+                ? `<p>${payload.notes}</p>`
+                : '<p>After careful consideration, we will not be moving forward at this time.</p>'
             }
         `;
     }
@@ -123,7 +181,7 @@ function buildStatusMessage(payload: ApplicationStatusPayload) {
 }
 
 export const sendApplicationStatusEmail = async (payload: ApplicationStatusPayload) => {
-    ensureMailCredentials();
+    ensureCareersCredentials();
 
     const html = `
         <h2>Application Update</h2>
@@ -137,20 +195,22 @@ export const sendApplicationStatusEmail = async (payload: ApplicationStatusPaylo
         payload.status === 'interview_scheduled'
             ? 'Interview Invitation'
             : payload.status === 'accepted'
-              ? 'Offer Update'
-              : payload.status === 'rejected' || payload.status === 'declined'
-                ? 'Application Decision'
-                : 'Application Update';
+                ? hasFirstDayMeetingDetails(payload)
+                    ? 'First Day Meeting'
+                    : 'Offer Update'
+                : payload.status === 'rejected' || payload.status === 'declined'
+                    ? 'Application Decision'
+                    : 'Application Update';
 
     const mailOptions = {
-        from: `"SolidusGrid Recruiting" <${env.SMTP_USER}>`,
+        from: `"SolidusGrid Careers" <${careersUser}>`,
         to: payload.applicantEmail,
         subject: `[${subjectPrefix}] ${payload.jobTitle}`,
         html
     };
 
     try {
-        const info = await transporter.sendMail(mailOptions);
+        const info = await careersTransporter.sendMail(mailOptions);
         console.log('Application status email sent: %s', info.messageId);
         return info;
     } catch (error) {
@@ -168,11 +228,11 @@ type ConsultationPayload = {
 };
 
 export const sendConsultationNotification = async (payload: ConsultationPayload) => {
-    ensureMailCredentials();
+    ensureOperationsCredentials();
 
     const mailOptions = {
-        from: `"SolidusGrid System" <${env.SMTP_USER}>`,
-        to: notificationRecipient,
+        from: `"SolidusGrid Operations" <${operationsUser}>`,
+        to: operationsNotificationRecipient,
         subject: `[Consultation Request] ${payload.name}`,
         html: `
             <h2>New Consultation Requested</h2>
@@ -186,7 +246,7 @@ export const sendConsultationNotification = async (payload: ConsultationPayload)
     };
 
     try {
-        const info = await transporter.sendMail(mailOptions);
+        const info = await operationsTransporter.sendMail(mailOptions);
         console.log('Consultation email sent: %s', info.messageId);
         return info;
     } catch (error) {

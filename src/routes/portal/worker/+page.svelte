@@ -7,8 +7,16 @@ type SubmissionDraftFile = {
 	file: File;
 };
 
+type ExistingSubmissionFile = {
+	name: string;
+	path: string;
+	size: number;
+    type: string;
+};
+
 type SubmissionDraft = {
 	comment: string;
+    existingFiles: ExistingSubmissionFile[];
 	files: SubmissionDraftFile[];
 };
 
@@ -72,12 +80,35 @@ let tabCounts = $state<Record<string, number>>({
 let visibleTasks = $state<any[]>([]);
 let updatingTaskId = $state<string | null>(null);
 let submissionDrafts = $state<Record<string, SubmissionDraft>>({});
+let editingTaskIds = $state<Record<string, boolean>>({});
+
+const toggleEditTask = (taskId: string, initialComment: string | null, existingFiles: any[] | null) => {
+	if (editingTaskIds[taskId]) {
+		const next = { ...editingTaskIds };
+		delete next[taskId];
+		editingTaskIds = next;
+		resetSubmissionDraft(taskId);
+	} else {
+		editingTaskIds = { ...editingTaskIds, [taskId]: true };
+        const draft = getSubmissionDraft(taskId);
+        setSubmissionDraft(taskId, { 
+            ...draft, 
+            comment: initialComment ?? '',
+            existingFiles: existingFiles?.map(f => ({
+                name: f.name,
+                path: f.path,
+                size: f.size,
+                type: f.type
+            })) ?? []
+        });
+	}
+};
 
 const actionPending = (taskId: string, action: 'claim' | 'in_progress' | 'submitted') =>
 	updatingTaskId === `${taskId}:${action}`;
 
 const getSubmissionDraft = (taskId: string): SubmissionDraft => {
-	return submissionDrafts[taskId] ?? { comment: '', files: [] };
+	return submissionDrafts[taskId] ?? { comment: '', existingFiles: [], files: [] };
 };
 
 const setSubmissionDraft = (taskId: string, draft: SubmissionDraft) => {
@@ -111,6 +142,14 @@ const removeSubmissionFile = (taskId: string, fileId: string) => {
 		...draft,
 		files: draft.files.filter((entry) => entry.id !== fileId)
 	});
+};
+
+const removeExistingFile = (taskId: string, path: string) => {
+    const draft = getSubmissionDraft(taskId);
+    setSubmissionDraft(taskId, {
+        ...draft,
+        existingFiles: draft.existingFiles.filter((entry) => entry.path !== path)
+    });
 };
 
 $effect(() => {
@@ -172,8 +211,8 @@ const loadTasks = async (showSpinner = true) => {
 	}
 };
 
-const updateTaskStatus = async (taskId: string, status: 'claim' | 'in_progress' | 'submitted') => {
-	if (updatingTaskId) return;
+const updateTaskStatus = async (taskId: string, status: 'claim' | 'in_progress' | 'submitted'): Promise<boolean> => {
+	if (updatingTaskId) return false;
 	updatingTaskId = `${taskId}:${status}`;
 	errorMessage = '';
 
@@ -186,18 +225,22 @@ const updateTaskStatus = async (taskId: string, status: 'claim' | 'in_progress' 
 			if (comment.length === 0) {
 				errorMessage = 'Please provide review notes before submitting.';
 				updatingTaskId = null;
-				return;
+				return false;
 			}
-			if (draft.files.length === 0) {
+			if (draft.files.length === 0 && draft.existingFiles.length === 0) {
 				errorMessage = 'Please upload at least one result file.';
 				updatingTaskId = null;
-				return;
+				return false;
 			}
 
 			const formData = new FormData();
 			formData.append('task_id', taskId);
 			formData.append('status', 'submitted');
 			formData.append('comment', comment);
+			
+            const keptPaths = draft.existingFiles.map(f => f.path);
+            formData.append('kept_files', JSON.stringify(keptPaths));
+
 			draft.files.forEach((entry) => {
 				formData.append('result_files', entry.file, entry.file.name);
 			});
@@ -217,16 +260,18 @@ const updateTaskStatus = async (taskId: string, status: 'claim' | 'in_progress' 
 		if (!response.ok) {
 			const payload = await response.json().catch(() => ({}));
 			errorMessage = payload?.error ?? 'Unable to update task.';
-			return;
+			return false;
 		}
 
 		await loadTasks(false);
 		if (status === 'submitted') {
 			resetSubmissionDraft(taskId);
 		}
+        return true;
 	} catch (error) {
 		console.error('Failed to update task', error);
 		errorMessage = 'Unable to update task.';
+        return false;
 	} finally {
 		updatingTaskId = null;
 	}
@@ -242,7 +287,7 @@ onMount(() => {
 	<div class="flex items-center justify-between">
 		<div>
 			<h1 class="heading-md text-white text-green-400">Worker Workspace</h1>
-			<p class="text-slate-muted">Level 1 Clearance • <span class="text-white">Active</span></p>
+			<p class="text-slate-muted">Verified Specialist • <span class="text-white">Active</span></p>
 		</div>
         <div class="bg-navy-light px-4 py-2 rounded-lg border border-green-500/20 flex flex-col items-end">
             <span class="text-xs text-slate-muted uppercase tracking-wider">Current Balance</span>
@@ -337,7 +382,7 @@ onMount(() => {
                                     <p class="text-sm text-red-100">{task.review_comment}</p>
                                 </div>
                             {/if}
-                            {#if task.submission_comment || (task.submission_files && task.submission_files.length > 0)}
+                            {#if (!editingTaskIds[task.id]) && (task.submission_comment || (task.submission_files && task.submission_files.length > 0))}
                                 <div class="bg-slate/40 border border-slate-muted/20 rounded-lg p-3 mb-4">
                                     <p class="text-xs uppercase text-slate-muted tracking-wide mb-2">
                                         Previous Submission
@@ -369,7 +414,7 @@ onMount(() => {
                                     {/if}
                                 </div>
                             {/if}
-                            {#if task.status === 'in_progress' || task.status === 'denied'}
+                            {#if task.status === 'in_progress' || task.status === 'denied' || editingTaskIds[task.id]}
                                 <div class="bg-slate/40 border border-slate-muted/20 rounded-lg p-3 mb-4 space-y-3">
                                     <div>
                                         <label class="text-xs uppercase text-slate-muted tracking-wide mb-1 block" for={`submission-notes-${task.id}`}>
@@ -403,12 +448,39 @@ onMount(() => {
                                             <Upload class="w-4 h-4" />
                                             Add files
                                         </label>
+                                        {#if getSubmissionDraft(task.id).existingFiles.length > 0}
+                                            <ul class="mt-3 space-y-2 mb-2">
+                                                {#each getSubmissionDraft(task.id).existingFiles as entry}
+                                                    <li class="flex items-center justify-between bg-slate/40 border border-slate-muted/20 rounded px-3 py-2">
+                                                        <div class="flex items-center gap-3">
+                                                            <div class="p-1 bg-purple-500/10 rounded">
+                                                                <FileText class="w-4 h-4 text-purple-300" />
+                                                            </div>
+                                                            <div>
+                                                                <p class="text-sm text-white leading-tight">{entry.name}</p>
+                                                                <p class="text-xs text-slate-muted">{fileSizeDisplay(entry.size)}</p>
+                                                            </div>
+                                                        </div>
+                                                        <button
+                                                            type="button"
+                                                            class="text-slate-muted hover:text-white transition-colors p-1"
+                                                            onclick={() => removeExistingFile(task.id, entry.path)}
+                                                            aria-label="Remove existing file"
+                                                        >
+                                                            <Trash2 class="w-4 h-4" />
+                                                        </button>
+                                                    </li>
+                                                {/each}
+                                            </ul>
+                                        {/if}
                                         {#if getSubmissionDraft(task.id).files.length > 0}
                                             <ul class="mt-3 space-y-2">
                                                 {#each getSubmissionDraft(task.id).files as entry}
                                                     <li class="flex items-center justify-between bg-slate/40 border border-slate-muted/20 rounded px-3 py-2">
                                                         <div class="flex items-center gap-3">
-                                                            <FileText class="w-4 h-4 text-blue-trust" />
+                                                             <div class="p-1 bg-blue-trust/10 rounded">
+                                                                <FileText class="w-4 h-4 text-blue-trust" />
+                                                            </div>
                                                             <div>
                                                                 <p class="text-sm text-white leading-tight">{entry.file.name}</p>
                                                                 <p class="text-xs text-slate-muted">{fileSizeDisplay(entry.file.size)}</p>
@@ -416,7 +488,7 @@ onMount(() => {
                                                         </div>
                                                         <button
                                                             type="button"
-                                                            class="text-slate-muted hover:text-white transition-colors"
+                                                            class="text-slate-muted hover:text-white transition-colors p-1"
                                                             onclick={() => removeSubmissionFile(task.id, entry.id)}
                                                             aria-label="Remove file"
                                                         >
@@ -425,7 +497,8 @@ onMount(() => {
                                                     </li>
                                                 {/each}
                                             </ul>
-                                        {:else}
+                                        {/if}
+                                        {#if getSubmissionDraft(task.id).files.length === 0 && getSubmissionDraft(task.id).existingFiles.length === 0}
                                             <p class="text-xs text-slate-muted mt-2">No files attached yet.</p>
                                         {/if}
                                     </div>
@@ -470,7 +543,38 @@ onMount(() => {
                                     {actionPending(task.id, 'submitted') ? 'Submitting...' : 'Submit for Review'}
                                 </button>
                             {:else if task.status === 'submitted'}
-                                <span class="text-purple-300 text-sm font-medium">Awaiting review</span>
+                                {#if editingTaskIds[task.id]}
+                                    <div class="flex gap-2">
+                                        <button
+                                            class="text-slate-muted text-sm hover:text-white px-3"
+                                            onclick={() => toggleEditTask(task.id, null, null)}
+                                        >
+                                            Cancel
+                                        </button>
+                                        <button
+                                            class="bg-blue-trust text-white text-sm px-4 py-1.5 rounded font-medium hover:bg-blue-600 transition-colors disabled:opacity-60"
+                                            disabled={actionPending(task.id, 'submitted')}
+                                            onclick={async () => {
+                                                const success = await updateTaskStatus(task.id, 'submitted');
+                                                if (success) {
+                                                    toggleEditTask(task.id, null, null);
+                                                }
+                                            }}
+                                        >
+                                            {actionPending(task.id, 'submitted') ? 'Updating...' : 'Update Submission'}
+                                        </button>
+                                    </div>
+                                {:else}
+                                    <div class="flex items-center gap-3">
+                                        <span class="text-purple-300 text-sm font-medium">Awaiting review</span>
+                                        <button
+                                            class="text-xs border border-purple-500/30 text-purple-300 px-2 py-1 rounded hover:bg-purple-500/10 transition-colors"
+                                            onclick={() => toggleEditTask(task.id, task.submission_comment, task.submission_files)}
+                                        >
+                                            Edit
+                                        </button>
+                                    </div>
+                                {/if}
                             {:else if task.status === 'denied'}
                                 <button
                                     class="bg-red-500/20 border border-red-500/40 text-red-200 text-sm px-4 py-1.5 rounded font-medium hover:bg-red-500/30 transition-colors disabled:opacity-60"

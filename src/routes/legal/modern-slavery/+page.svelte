@@ -49,8 +49,8 @@
 				<h2 class="heading-sm text-navy mt-8 mb-4">6. Reporting Concerns</h2>
 				<p>
 					To report concerns regarding modern slavery, contact: 
-					<a href="mailto:compliance@solidusgrid.com" class="text-blue-trust hover:underline">
-						compliance@solidusgrid.com
+					<a href="mailto:operations@solidusgrid.com" class="text-blue-trust hover:underline">
+						operations@solidusgrid.com
 					</a>
 				</p>
 

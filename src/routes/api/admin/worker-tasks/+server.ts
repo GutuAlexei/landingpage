@@ -134,6 +134,7 @@ export const POST: RequestHandler = async ({ request, locals }) => {
 	const rewardValue = parseNumber(formData.get('reward_amount'));
 	const deadline = parseDeadline(formData.get('deadline'));
 	const status = (formData.get('status') ?? 'pending').toString().trim() || 'pending';
+	const task_type = (formData.get('task_type') ?? '').toString().trim() || null;
 	const files = formData
 		.getAll('task_files')
 		.filter((value): value is File => value instanceof File && value.size > 0);
@@ -168,6 +169,7 @@ export const POST: RequestHandler = async ({ request, locals }) => {
 				reward_amount: rewardValue ?? 0,
 				deadline,
 				status,
+				task_type,
 				materials
 			},
 			session.access_token
@@ -245,7 +247,7 @@ export const PATCH: RequestHandler = async ({ request, locals }) => {
 	const reviewComment = (payload?.comment ?? '').toString().trim();
 
 	if (!taskId || !status) {
-	 return json({ error: 'Task ID and status are required.' }, { status: 400 });
+		return json({ error: 'Task ID and status are required.' }, { status: 400 });
 	}
 
 	if (!['accepted', 'denied', 'in_progress'].includes(status)) {
