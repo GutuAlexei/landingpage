@@ -85,9 +85,9 @@
 
             <div class="mt-12 text-center">
                 <p class="text-slate-muted text-sm mb-4">By proceeding with tasks, you acknowledge you have read and understood these protocols.</p>
-                <a href="/portal/worker" class="btn-primary inline-flex items-center gap-2">
+                <a href="https://os.solidusgrid.com/portal/worker" class="btn-primary inline-flex items-center gap-2">
                     <CheckCircle class="w-4 h-4" />
-                    Acknowledge & Return to Workspace
+                    Acknowledge & Open OS Workspace
                 </a>
             </div>
 		</div>

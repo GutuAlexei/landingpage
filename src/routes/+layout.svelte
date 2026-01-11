@@ -4,10 +4,8 @@
 	import { page } from '$app/stores';
 	import { afterNavigate } from '$app/navigation';
 	import { onMount } from 'svelte';
-	import { getPortalUrlForRole } from '$lib/utils/portalConfig';
-	import { clientPortalConfig } from '$lib/utils/portalConfig.client';
 
-	let { children, data } = $props();
+	let { children } = $props();
 
 	const navLinks = [
 		{ href: '/infrastructure', label: 'Infrastructure' },
@@ -15,17 +13,8 @@
 		{ href: '/careers', label: 'Careers' }
 	];
 
-	const hideLandingNav = $derived(
-		$page.url.pathname.startsWith('/portal') || $page.url.pathname.startsWith('/dashboard')
-	);
-
-	const toPortalRole = (role: string | null | undefined) =>
-		role === 'admin' ? 'admin' : role === 'specialist' ? 'specialist' : 'client';
-
-	const navAccessHref = $derived(
-		data?.user ? getPortalUrlForRole(toPortalRole(data?.role), clientPortalConfig) : '/login'
-	);
-	const navAccessLabel = $derived(data?.user ? 'Go to Portal' : 'Client Access');
+	const loginHref = 'https://os.solidusgrid.com/login';
+	const loginLabel = 'Login';
 
 	const isActiveNav = (href: string) => $page.url.pathname.startsWith(href);
 
@@ -61,77 +50,75 @@
 
 <div class="min-h-screen flex flex-col">
 	<!-- Navbar -->
-	{#if !hideLandingNav}
-		<nav class="bg-navy border-b border-slate-muted/10 sticky top-0 z-50">
-			<div class="container-base">
-				<div class="flex items-center justify-between h-16">
-					<!-- Logo -->
-					<a href="/" class="flex items-center space-x-2">
-						<div class="w-8 h-8 bg-blue-trust rounded flex items-center justify-center">
-							<Database class="w-5 h-5 text-white" />
-						</div>
-						<span class="text-white text-xl font-bold tracking-wide">SOLIDUSGRID</span>
-					</a>
-
-					<!-- Navigation Links -->
-					<div class="hidden md:flex items-center space-x-8">
-						{#each navLinks as link}
-							<a
-								href={link.href}
-								class={`nav-link ${isActiveNav(link.href) ? 'nav-link-active' : ''}`}
-							>
-								{link.label}
-							</a>
-						{/each}
-						<a href={navAccessHref} class="btn-primary flex items-center justify-center">{navAccessLabel}</a>
+	<nav class="bg-navy border-b border-slate-muted/10 sticky top-0 z-50">
+		<div class="container-base">
+			<div class="flex items-center justify-between h-16">
+				<!-- Logo -->
+				<a href="/" class="flex items-center space-x-2">
+					<div class="w-8 h-8 bg-blue-trust rounded flex items-center justify-center">
+						<Database class="w-5 h-5 text-white" />
 					</div>
+					<span class="text-white text-xl font-bold tracking-wide">SOLIDUSGRID</span>
+				</a>
 
-					<!-- Mobile Menu Button -->
-					<button
-						class="md:hidden text-white"
-						type="button"
-						aria-label={`${mobileMenuOpen ? 'Close' : 'Open'} mobile menu`}
-						aria-expanded={mobileMenuOpen}
-						aria-controls="mobile-primary-navigation"
-						onclick={() => (mobileMenuOpen = !mobileMenuOpen)}
-					>
-						<svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-							{#if mobileMenuOpen}
-								<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
-							{:else}
-								<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
-							{/if}
-						</svg>
-					</button>
-				</div>
-			</div>
-			{#if mobileMenuOpen}
-				<div
-					id="mobile-primary-navigation"
-					class="md:hidden border-t border-slate-muted/20 bg-navy/95 backdrop-blur-sm"
-				>
-					<div class="container-base py-6 flex flex-col gap-4">
-						{#each navLinks as link}
-							<a
-								href={link.href}
-								class={`nav-link ${isActiveNav(link.href) ? 'nav-link-active' : ''} block text-base`}
-								onclick={() => (mobileMenuOpen = false)}
-							>
-								{link.label}
-							</a>
-						{/each}
+				<!-- Navigation Links -->
+				<div class="hidden md:flex items-center space-x-8">
+					{#each navLinks as link}
 						<a
-							href={navAccessHref}
-							class="btn-primary flex items-center justify-center w-full"
+							href={link.href}
+							class={`nav-link ${isActiveNav(link.href) ? 'nav-link-active' : ''}`}
+						>
+							{link.label}
+						</a>
+					{/each}
+					<a href={loginHref} class="btn-primary flex items-center justify-center">{loginLabel}</a>
+				</div>
+
+				<!-- Mobile Menu Button -->
+				<button
+					class="md:hidden text-white"
+					type="button"
+					aria-label={`${mobileMenuOpen ? 'Close' : 'Open'} mobile menu`}
+					aria-expanded={mobileMenuOpen}
+					aria-controls="mobile-primary-navigation"
+					onclick={() => (mobileMenuOpen = !mobileMenuOpen)}
+				>
+					<svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+						{#if mobileMenuOpen}
+							<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+						{:else}
+							<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
+						{/if}
+					</svg>
+				</button>
+			</div>
+		</div>
+		{#if mobileMenuOpen}
+			<div
+				id="mobile-primary-navigation"
+				class="md:hidden border-t border-slate-muted/20 bg-navy/95 backdrop-blur-sm"
+			>
+				<div class="container-base py-6 flex flex-col gap-4">
+					{#each navLinks as link}
+						<a
+							href={link.href}
+							class={`nav-link ${isActiveNav(link.href) ? 'nav-link-active' : ''} block text-base`}
 							onclick={() => (mobileMenuOpen = false)}
 						>
-							{navAccessLabel}
+							{link.label}
 						</a>
-					</div>
+					{/each}
+					<a
+						href={loginHref}
+						class="btn-primary flex items-center justify-center w-full"
+						onclick={() => (mobileMenuOpen = false)}
+					>
+						{loginLabel}
+					</a>
 				</div>
-			{/if}
-		</nav>
-	{/if}
+			</div>
+		{/if}
+	</nav>
 
 	<!-- Main Content -->
 	<main class="flex-grow">

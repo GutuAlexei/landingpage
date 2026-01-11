@@ -34,21 +34,12 @@ if (existsSync(envConfigPath)) {
 }
 
 const envDefinitions = [
-	{ key: 'PUBLIC_SUPABASE_URL', fallbacks: ['SUPABASE_PROJECT_URL'], allowStageDefault: true, sensitive: false },
-	{ key: 'PUBLIC_SUPABASE_ANON_KEY', fallbacks: ['SUPABASE_ANON_KEY'], allowStageDefault: true, sensitive: false },
-	{ key: 'PUBLIC_SITE_URL', allowStageDefault: true, sensitive: false },
-	{ key: 'PUBLIC_ADMIN_URL', allowStageDefault: true, sensitive: false },
-	{ key: 'PUBLIC_WORKER_URL', allowStageDefault: true, sensitive: false },
-	{ key: 'PUBLIC_CANDIDATE_URL', allowStageDefault: true, sensitive: false },
-	{ key: 'JWT_SECRET', sensitive: true },
 	{ key: 'SMTP_HOST', allowStageDefault: true, sensitive: true },
 	{ key: 'SMTP_PORT', allowStageDefault: true, sensitive: true },
 	{ key: 'SMTP_SECURE', allowStageDefault: true, sensitive: true },
-	{ key: 'SMTP_NO_REPLY_PASS', sensitive: true },
 	{ key: 'SMTP_OPERATIONS_USER', allowStageDefault: true, sensitive: true },
 	{ key: 'SMTP_NOTIFICATION_TO_OPERATIONS', allowStageDefault: true, sensitive: true },
-	{ key: 'SMTP_CAREERS_USER', allowStageDefault: true, sensitive: true },
-	{ key: 'SMTP_NOTIFICATION_TO_CAREERS', allowStageDefault: true, sensitive: true }
+	{ key: 'SMTP_NO_REPLY_PASS', sensitive: true }
 ];
 
 function getEnvValue(definition) {
@@ -111,10 +102,18 @@ async function upsertEnvVariable({ key, value, sensitive }) {
 	}
 }
 
-const vercelToken = requireProcessEnv('VERCEL_TOKEN');
-const projectId = requireProcessEnv('VERCEL_PROJECT_ID');
+let vercelToken = '';
+let projectId = '';
 
 async function main() {
+	if (envDefinitions.length === 0) {
+		console.log('No environment variables configured to sync.');
+		return;
+	}
+
+	vercelToken = requireProcessEnv('VERCEL_TOKEN');
+	projectId = requireProcessEnv('VERCEL_PROJECT_ID');
+
 	for (const definition of envDefinitions) {
 		const value = requireEnvValue(definition);
 		await upsertEnvVariable({
