@@ -7,73 +7,61 @@
 		<div class="max-w-4xl mx-auto">
 			<h1 class="heading-lg text-navy mb-8">Terms of Service</h1>
 			<div class="prose prose-lg max-w-none text-slate-light space-y-6">
-				<p class="text-sm text-slate-muted mb-8">Last Updated: December 2024</p>
-				
+				<p class="text-sm text-slate-muted mb-8">Last Updated: January 2026</p>
+
 				<p>
-					These Terms of Service ("Terms") govern your access to and use of the SolidusGrid Ltd 
-					("SolidusGrid", "we", "us", or "our") website and services.
+					These Terms of Service govern your access to SolidusGrid Ltd’s infrastructure, verification, and human-in-the-loop services. By engaging with us, you accept the terms outlined below and any additional statements in your service agreement or statement of work. SolidusGrid Ltd is headquartered in Chișinău, Republic of Moldova and operates under Moldovan corporate and data protection law.
 				</p>
 
-				<h2 class="heading-sm text-navy mt-8 mb-4">1. Acceptance of Terms</h2>
+				<h2 class="heading-sm text-navy mt-8 mb-4">Services & Onboarding</h2>
 				<p>
-					By accessing or using our services, you agree to be bound by these Terms. If you do not 
-					agree to these Terms, you may not access or use our services.
+					We deliver managed human verification, trust & safety operations, and data annotation services per mutually agreed scopes. Onboarding typically includes discovery, workflow definition, security review, and pod training with measurable KPIs and escalation paths.
 				</p>
 
-				<h2 class="heading-sm text-navy mt-8 mb-4">2. Services</h2>
+				<h2 class="heading-sm text-navy mt-8 mb-4">Fees & Payment</h2>
 				<p>
-					SolidusGrid provides managed human infrastructure services for data validation, content 
-					moderation, and AI training workflows. Service specifications are defined in individual 
-					service agreements.
+					Fees are set out in the Master Services Agreement or order form. Invoices are due within 14 days unless otherwise agreed. Late payments may incur interest at the statutory rate.
 				</p>
 
-				<h2 class="heading-sm text-navy mt-8 mb-4">3. Service Level Agreements</h2>
+				<h2 class="heading-sm text-navy mt-8 mb-4">Use Restrictions</h2>
+				<ul class="list-disc pl-5 space-y-2 text-slate-light">
+					<li>You will not circumvent monitoring controls or intend to misuse services for unlawful purposes.</li>
+					<li>Clients must supply accurate data, document retention expectations, and respect confidentiality obligations.</li>
+					<li>We reserve the right to suspend services if there is a compliance or security concern until the issue is resolved.</li>
+				</ul>
+
+				<h2 class="heading-sm text-navy mt-8 mb-4">Service Levels & Reporting</h2>
 				<p>
-					SLA commitments for accuracy, throughput, and response times are documented in client-specific 
-					infrastructure agreements. General service capabilities are described on our Infrastructure page.
+					Standard SLAs cover accuracy, turnaround, and incident response. Monthly performance reviews and dashboards make metrics visible, and remediation plans are co-created for any SLA breaches.
 				</p>
 
-				<h2 class="heading-sm text-navy mt-8 mb-4">4. Intellectual Property</h2>
+				<h2 class="heading-sm text-navy mt-8 mb-4">Intellectual Property & Confidentiality</h2>
 				<p>
-					All content, trademarks, and other intellectual property on this website are owned by or 
-					licensed to SolidusGrid. Client data remains the property of the client at all times.
+					Each party retains its pre-existing IP. Deliverables produced for you are licensed under a worldwide, royalty-free license for internal use. All shared data, workflows, and trade secrets remain confidential and are protected by contractual NDA clauses.
 				</p>
 
-				<h2 class="heading-sm text-navy mt-8 mb-4">5. Confidentiality</h2>
+				<h2 class="heading-sm text-navy mt-8 mb-4">Limitation of Liability & Indemnity</h2>
 				<p>
-					We maintain strict confidentiality protocols for all client data and business information. 
-					Our security practices are documented in our SOC 2 Type II certification.
+					Services are provided “as-is.” To the extent permitted by law, SolidusGrid’s aggregate liability is capped at the total fees paid in the prior 12 months. Neither party is liable for indirect, incidental, or consequential damages. You agree to indemnify us from third-party claims arising from your misuse of the services or failure to comply with applicable laws.
 				</p>
 
-				<h2 class="heading-sm text-navy mt-8 mb-4">6. Limitation of Liability</h2>
+				<h2 class="heading-sm text-navy mt-8 mb-4">Termination & Suspension</h2>
 				<p>
-					To the fullest extent permitted by law, SolidusGrid shall not be liable for any indirect, 
-					incidental, special, consequential, or punitive damages arising from your use of our services.
+					Either party may terminate for material breach after providing written notice and a cure period. Upon termination, we will cease processing and either return or delete client data per the DPA.
 				</p>
 
-				<h2 class="heading-sm text-navy mt-8 mb-4">7. Governing Law</h2>
+				<h2 class="heading-sm text-navy mt-8 mb-4">Governing Law & Dispute Resolution</h2>
 				<p>
-					These Terms are governed by the laws of England and Wales. Any disputes shall be subject 
-					to the exclusive jurisdiction of the courts of England and Wales.
+					These Terms are governed by the laws of the Republic of Moldova. Disputes are escalated through a collaborative resolution process and, if unresolved within 30 days, either party may pursue proceedings in the competent Moldovan courts.
 				</p>
 
-				<h2 class="heading-sm text-navy mt-8 mb-4">8. Contact</h2>
-				<p>
-					For questions about these Terms, contact: 
+				<p class="mt-8">
+					For questions, email 
 					<a href="mailto:operations@solidusgrid.com" class="text-blue-trust hover:underline">
 						operations@solidusgrid.com
 					</a>
+					or contact your account lead.
 				</p>
-
-				<div class="mt-12 p-6 bg-slate/5 rounded-lg border border-slate-muted/20">
-					<p class="text-sm text-slate-light">
-						<strong>SolidusGrid Ltd</strong><br />
-						Company Registration Number: [Placeholder]<br />
-						71-75 Shelton Street<br />
-						London, WC2H 9JQ<br />
-						United Kingdom
-					</p>
-				</div>
 			</div>
 		</div>
 	</div>

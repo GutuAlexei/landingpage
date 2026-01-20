@@ -191,9 +191,8 @@
 					</div>
 					<div class="flex flex-wrap gap-6 text-sm">
 						<a href="/legal/privacy" class="hover:text-white transition-colors">Privacy Policy</a>
-						<a href="/legal/dpa" class="hover:text-white transition-colors">DPA</a>
-						<a href="/legal/modern-slavery" class="hover:text-white transition-colors">Modern Slavery Statement</a>
 						<a href="/legal/terms" class="hover:text-white transition-colors">Terms of Service</a>
+						<a href="/legal/dpa" class="hover:text-white transition-colors">DPA</a>
 					</div>
 				</div>
 			</div>

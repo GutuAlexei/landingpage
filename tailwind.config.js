@@ -10,8 +10,8 @@ export default {
                 },
                 slate: {
                     DEFAULT: '#1E293B',
-                    light: '#334155',
-                    muted: '#94A3B8'
+                    light: '#E2E8F0',
+                    muted: '#CBD5F5'
                 },
                 blue: {
                     trust: '#2563EB'

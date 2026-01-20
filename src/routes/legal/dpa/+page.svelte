@@ -7,59 +7,56 @@
 		<div class="max-w-4xl mx-auto">
 			<h1 class="heading-lg text-navy mb-8">Data Processing Agreement</h1>
 			<div class="prose prose-lg max-w-none text-slate-light space-y-6">
-				<p class="text-sm text-slate-muted mb-8">Last Updated: December 2024</p>
-				
+				<p class="text-sm text-slate-muted mb-8">Last Updated: January 2026</p>
+
 				<p>
-					This Data Processing Agreement ("DPA") forms part of the agreement between SolidusGrid Ltd 
-					and Client for the provision of managed human infrastructure services.
+					This Data Processing Agreement supplements the service agreement between SolidusGrid Ltd (“Processor”) and its clients (“Controller”) and governs processing of personal data to deliver infrastructure services. SolidusGrid Ltd is incorporated and headquartered in Chișinău, Republic of Moldova and complies with the Republic of Moldova Law on Personal Data Protection, the UK GDPR, the Data Protection Act 2018, and other applicable data protection laws depending on the data subject&apos;s location.
 				</p>
 
-				<h2 class="heading-sm text-navy mt-8 mb-4">1. Definitions</h2>
+				<h2 class="heading-sm text-navy mt-8 mb-4">Processing Scope</h2>
 				<p>
-					"Personal Data", "Data Subject", "Processing", "Controller", and "Processor" have the meanings 
-					given in the GDPR and UK GDPR.
+					The Processor handles client data to deliver verification, trust & safety, and RLHF operations. Categories include contact and CRM data, user-generated content, behavioral signals, onboarding documentation, and service performance logs. The duration aligns with the client agreement plus any required retention periods.
 				</p>
 
-				<h2 class="heading-sm text-navy mt-8 mb-4">2. Processing of Personal Data</h2>
+				<h2 class="heading-sm text-navy mt-8 mb-4">Client Instructions & Controls</h2>
+				<ul class="list-disc pl-5 space-y-2 text-slate-light">
+					<li>The Processor acts solely on documented instructions, including scope, retention, and deletion requirements.</li>
+					<li>The Processor maintains data mapping, audit trails, and approval workflows for each processing activity.</li>
+					<li>The Controller may audit workflows or request evidence of compliance, subject to reasonable notice and fees.</li>
+				</ul>
+
+				<h2 class="heading-sm text-navy mt-8 mb-4">Security Measures</h2>
 				<p>
-					SolidusGrid will process Personal Data only on documented instructions from the Client, 
-					unless required to do so by applicable law.
+					We implement technical and organizational safeguards commensurate with the risk, including multi-tenant isolation, role-based access, encryption in transit and at rest, endpoint protection, logging/monitoring, and SOC 2 Type II controls.
 				</p>
 
-				<h2 class="heading-sm text-navy mt-8 mb-4">3. Security Measures</h2>
+				<h2 class="heading-sm text-navy mt-8 mb-4">Subprocessors & Transfers</h2>
 				<p>
-					SolidusGrid implements appropriate technical and organizational measures to ensure a level 
-					of security appropriate to the risk, in accordance with ISO 27001 and SOC 2 Type II standards.
+					The Processor may engage subprocessors (e.g., platform providers, analytics partners). Subprocessor contracts mirror these data protection obligations. The Controller will receive notice of new subprocessors and can object in writing. Cross-border transfers rely on adequacy decisions or Standard Contractual Clauses.
 				</p>
 
-				<h2 class="heading-sm text-navy mt-8 mb-4">4. Sub-Processors</h2>
+				<h2 class="heading-sm text-navy mt-8 mb-4">Data Subject Rights</h2>
 				<p>
-					SolidusGrid may engage sub-processors to assist in providing services. A current list of 
-					sub-processors is available upon request.
+					The Processor assists the Controller with Data Subject Access Requests, rectification, erasure, and portability, using documented processes. The Controller remains responsible for responding to requests and providing the Processor with instructions.
 				</p>
 
-				<h2 class="heading-sm text-navy mt-8 mb-4">5. Data Subject Rights</h2>
+				<h2 class="heading-sm text-navy mt-8 mb-4">Incident Notification</h2>
 				<p>
-					SolidusGrid will assist the Client in responding to Data Subject requests and will implement 
-					appropriate technical measures to facilitate such requests.
+					The Processor notifies the Controller without undue delay after becoming aware of a personal data breach and provides relevant information to support regulatory reporting.
 				</p>
 
-				<h2 class="heading-sm text-navy mt-8 mb-4">6. Contact</h2>
+				<h2 class="heading-sm text-navy mt-8 mb-4">Termination & Deletion</h2>
 				<p>
-					For DPA-related inquiries, contact: 
+					Upon termination, personal data is returned or securely deleted according to documented procedures, unless retention is required by law.
+				</p>
+
+				<p class="mt-8">
+					Contact our Data Protection Officer at 
 					<a href="mailto:operations@solidusgrid.com" class="text-blue-trust hover:underline">
 						operations@solidusgrid.com
 					</a>
+					for any DPA-related questions.
 				</p>
-
-				<div class="mt-12 p-6 bg-slate/5 rounded-lg border border-slate-muted/20">
-					<p class="text-sm text-slate-light">
-						<strong>SolidusGrid Ltd</strong><br />
-						71-75 Shelton Street<br />
-						London, WC2H 9JQ<br />
-						United Kingdom
-					</p>
-				</div>
 			</div>
 		</div>
 	</div>

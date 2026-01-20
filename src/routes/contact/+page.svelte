@@ -14,7 +14,7 @@
 	<div class="container-base max-w-4xl mx-auto space-y-6 text-center">
 		<p class="text-xs uppercase tracking-[0.35em] text-blue-trust font-mono">Contact</p>
 		<h1 class="heading-lg">Speak with the Infrastructure Team</h1>
-		<p class="text-slate-muted text-lg">
+		<p class="text-slate-100 text-lg">
 			Whether you need AI workforce pods, safety operations, or compliance-ready data validation,
 			our operators respond within one business day.
 		</p>
@@ -45,20 +45,15 @@
 				<span class="font-semibold tracking-wide uppercase text-xs">Mission Control</span>
 			</div>
 			<h2 class="heading-md text-white">Enterprise Engagements</h2>
-			<p class="text-slate-muted">
+			<p class="text-slate-100">
 				Strategic alliances, regulated industry deployments, and procurement requests are handled by
 				our business operations pod.
 			</p>
-			<ul class="text-sm space-y-1 text-slate-light">
+			<ul class="text-sm space-y-1 text-slate-100">
 				<li>SolidusGrid Ltd.</li>
-				<li>London · Remote-first · GMT</li>
+				<li>Chişinău · Moldova · GMT+2</li>
 			</ul>
-			<a
-				href="mailto:operations@solidusgrid.com"
-				class="inline-flex items-center gap-2 text-blue-trust hover:text-blue-300 font-medium"
-			>
-				operations@solidusgrid.com
-			</a>
+			<p class="text-slate-100 text-sm">Reach us with the form linked in the footer for other inquiries.</p>
 		</div>
 
 		<div class="bg-navy rounded-xl border border-slate-muted/20 p-8 space-y-4">
@@ -67,30 +62,24 @@
 				<span class="font-semibold tracking-wide uppercase text-xs">Operations Hotline</span>
 			</div>
 			<h2 class="heading-md text-white">24/7 Workforce Desk</h2>
-			<p class="text-slate-muted">
+			<p class="text-slate-100">
 				Current clients receive priority routing for live escalations, throughput changes, and
 				security notifications.
 			</p>
-			<ul class="text-sm space-y-1 text-slate-light">
-				<li>+44 (0)20 1234 5678</li>
-				<li>Signal / WhatsApp On-Duty Coordinators</li>
+			<ul class="text-sm space-y-1 text-slate-100">
+				<li>+373 79 648 128</li>
 			</ul>
-			<a
-				href="mailto:operations@solidusgrid.com"
-				class="inline-flex items-center gap-2 text-blue-trust hover:text-blue-300 font-medium"
-			>
-				operations@solidusgrid.com
-			</a>
+			<p class="text-slate-100 text-sm">Use the main email contact or site form for additional guidance.</p>
 		</div>
 	</div>
 </section>
 
 <section class="bg-navy py-16">
-	<div class="container-base max-w-5xl mx-auto grid gap-8 md:grid-cols-3 text-sm text-slate-light">
+	<div class="container-base max-w-5xl mx-auto grid gap-8 md:grid-cols-3 text-sm text-slate-100">
 		<div class="space-y-2">
 			<h3 class="text-white font-semibold text-base">Trust & Safety</h3>
 			<p>Security questionnaires and vendor due diligence.</p>
-			<a href="mailto:operations@solidusgrid.com" class="text-blue-trust hover:text-blue-300">operations@solidusgrid.com</a>
+			<p class="text-slate-100">Send your request via our site form for a faster reply.</p>
 		</div>
 		<div class="space-y-2">
 			<h3 class="text-white font-semibold text-base">Careers</h3>
@@ -100,7 +89,7 @@
 		<div class="space-y-2">
 			<h3 class="text-white font-semibold text-base">Media & Press</h3>
 			<p>Briefings, speaking requests, and analyst research.</p>
-			<a href="mailto:operations@solidusgrid.com" class="text-blue-trust hover:text-blue-300">operations@solidusgrid.com</a>
+			<p class="text-slate-100">Please request a meeting through the general contact form.</p>
 		</div>
 	</div>
 </section>
