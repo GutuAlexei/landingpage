@@ -152,7 +152,7 @@ $effect(() => {
 			<h1 class="heading-xl text-white mb-6">
 				Scalable Human Infrastructure<br />for the Data-First Economy
 			</h1>
-			<p class="text-xl md:text-2xl text-slate-muted mb-10 max-w-3xl mx-auto leading-relaxed">
+			<p class="text-xl md:text-2xl text-slate-100 mb-10 max-w-3xl mx-auto leading-relaxed">
 				We deploy scalable, verified workforce teams to validate data and secure digital assets.<br />
 
 				<span class="text-green-400 font-mono text-sm uppercase tracking-wider block mt-4">
@@ -169,7 +169,7 @@ $effect(() => {
 	<div class="container-base">
 		<div class="text-center mb-16">
 			<h2 class="heading-lg text-navy mb-4">Enterprise-Grade Human Infrastructure</h2>
-			<p class="text-xl text-slate-light max-w-2xl mx-auto">
+			<p class="text-xl text-slate-700 max-w-2xl mx-auto">
 				Deploy managed workforce capacity where automated systems cannot meet your accuracy, compliance, and security requirements.
 			</p>
 		</div>
@@ -183,10 +183,10 @@ $effect(() => {
 					</div>
 					<h3 class="heading-sm text-navy mb-3">Sovereign Environments</h3>
 				</div>
-				<p class="text-slate-light leading-relaxed mb-4">
+				<p class="text-slate-700 leading-relaxed mb-4">
 					Geographically-bound teams operating within your jurisdiction. Full data residency compliance for regulated industries.
 				</p>
-				<ul class="space-y-2 text-sm text-slate-light">
+				<ul class="space-y-2 text-sm text-slate-600">
 					<li class="flex items-start">
 						<CheckCircle class="w-4 h-4 mt-0.5 mr-2 text-blue-trust flex-shrink-0" />
 						<span>UK & EU-based workforce pools</span>
@@ -210,10 +210,10 @@ $effect(() => {
 					</div>
 					<h3 class="heading-sm text-navy mb-3">Elastic Workforce</h3>
 				</div>
-				<p class="text-slate-light leading-relaxed mb-4">
+				<p class="text-slate-700 leading-relaxed mb-4">
 					Scale human capacity on-demand. From 10 to 10,000 verified operators, deployed within 48 hours.
 				</p>
-				<ul class="space-y-2 text-sm text-slate-light">
+				<ul class="space-y-2 text-sm text-slate-600">
 					<li class="flex items-start">
 						<CheckCircle class="w-4 h-4 mt-0.5 mr-2 text-blue-trust flex-shrink-0" />
 						<span>Real-time capacity adjustment</span>
@@ -237,10 +237,10 @@ $effect(() => {
 					</div>
 					<h3 class="heading-sm text-navy mb-3">Zero-Error Validation</h3>
 				</div>
-				<p class="text-slate-light leading-relaxed mb-4">
+				<p class="text-slate-700 leading-relaxed mb-4">
 					Triple-verification workflows and continuous quality monitoring. SLA-backed accuracy guarantees for mission-critical data.
 				</p>
-				<ul class="space-y-2 text-sm text-slate-light">
+				<ul class="space-y-2 text-sm text-slate-600">
 					<li class="flex items-start">
 						<CheckCircle class="w-4 h-4 mt-0.5 mr-2 text-blue-trust flex-shrink-0" />
 						<span>99.9% accuracy protocols</span>
@@ -264,7 +264,7 @@ $effect(() => {
 	<div class="container-base">
 		<div class="max-w-3xl mx-auto text-center">
 			<h2 class="heading-lg text-white mb-6">Ready to Deploy Human Infrastructure?</h2>
-			<p class="text-xl text-slate-muted mb-8">
+			<p class="text-xl text-slate-100 mb-8">
 				Speak with our infrastructure team to discuss your data validation, content moderation, or AI training requirements.
 			</p>
 			<div class="flex flex-col items-center gap-4">
@@ -293,7 +293,7 @@ $effect(() => {
 				>
 					<div class="grid gap-6 md:grid-cols-2">
 						<div>
-							<label class="text-sm text-slate-muted mb-2 block" for="consult-name">Full Name</label>
+							<label class="text-sm text-slate-100 mb-2 block" for="consult-name">Full Name</label>
 							<input
 								type="text"
 								id="consult-name"
@@ -304,7 +304,7 @@ $effect(() => {
 							/>
 						</div>
 						<div>
-							<label class="text-sm text-slate-muted mb-2 block" for="consult-email">Work Email</label>
+							<label class="text-sm text-slate-100 mb-2 block" for="consult-email">Work Email</label>
 							<input
 								type="email"
 								id="consult-email"
@@ -318,7 +318,7 @@ $effect(() => {
 
 					<div class="grid gap-6 md:grid-cols-2">
 						<div>
-							<label class="text-sm text-slate-muted mb-2 block" for="consult-company">Company</label>
+							<label class="text-sm text-slate-100 mb-2 block" for="consult-company">Company</label>
 							<input
 								type="text"
 								id="consult-company"
@@ -328,7 +328,7 @@ $effect(() => {
 							/>
 						</div>
 						<div>
-							<label class="text-sm text-slate-muted mb-2 block" for="consult-scope">Project Focus</label>
+							<label class="text-sm text-slate-100 mb-2 block" for="consult-scope">Project Focus</label>
 							<input
 								type="text"
 								id="consult-scope"
@@ -340,13 +340,13 @@ $effect(() => {
 					</div>
 
 					<div>
-						<p class="text-sm text-slate-muted mb-3 font-medium">Exact availability (Date & Time)</p>
+						<p class="text-sm text-slate-100 mb-3 font-medium">Exact availability (Date & Time)</p>
 						<div class="grid gap-4 md:grid-cols-2">
 							<div class="flex flex-col bg-slate/40 border border-slate-muted/20 rounded-lg p-4 space-y-3">
-								<p class="text-xs text-slate-muted uppercase tracking-wide">Date</p>
+								<p class="text-xs text-slate-100 uppercase tracking-wide">Date</p>
 								<div class="grid grid-cols-2 gap-3">
 									<div class="flex flex-col">
-										<label class="text-xs text-slate-muted mb-1" for="slot-month">Month</label>
+										<label class="text-xs text-slate-100 mb-1" for="slot-month">Month</label>
 										<select
 											id="slot-month"
 											class={formInputClasses}
@@ -358,7 +358,7 @@ $effect(() => {
 										</select>
 									</div>
 									<div class="flex flex-col">
-										<label class="text-xs text-slate-muted mb-1" for="slot-day">Day</label>
+										<label class="text-xs text-slate-100 mb-1" for="slot-day">Day</label>
 										<select id="slot-day" class={formInputClasses} bind:value={selectedDay}>
 											{#each dayOptions as option}
 												<option value={option.value}>{option.label}</option>
@@ -368,10 +368,10 @@ $effect(() => {
 								</div>
 							</div>
 							<div class="flex flex-col bg-slate/40 border border-slate-muted/20 rounded-lg p-4 space-y-3">
-								<p class="text-xs text-slate-muted uppercase tracking-wide">Time</p>
+								<p class="text-xs text-slate-100 uppercase tracking-wide">Time</p>
 								<div class="grid grid-cols-3 gap-3">
 									<div class="flex flex-col">
-										<label class="text-xs text-slate-muted mb-1" for="slot-hour">Hour</label>
+										<label class="text-xs text-slate-100 mb-1" for="slot-hour">Hour</label>
 										<select id="slot-hour" class={formInputClasses} bind:value={selectedHour}>
 											{#each hourOptions as hour}
 												<option value={hour}>{hour}</option>
@@ -379,7 +379,7 @@ $effect(() => {
 										</select>
 									</div>
 									<div class="flex flex-col">
-										<label class="text-xs text-slate-muted mb-1" for="slot-minute">Minutes</label>
+										<label class="text-xs text-slate-100 mb-1" for="slot-minute">Minutes</label>
 										<select id="slot-minute" class={formInputClasses} bind:value={selectedMinute}>
 											{#each minuteOptions as minute}
 												<option value={minute}>{minute}</option>
@@ -387,7 +387,7 @@ $effect(() => {
 										</select>
 									</div>
 									<div class="flex flex-col">
-										<label class="text-xs text-slate-muted mb-1" for="slot-zone">Timezone</label>
+										<label class="text-xs text-slate-100 mb-1" for="slot-zone">Timezone</label>
 										<select id="slot-zone" class={formInputClasses} bind:value={selectedTimezone}>
 											{#each timezoneOptions as zone}
 												<option value={zone}>{zone}</option>

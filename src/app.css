@@ -36,7 +36,7 @@
 	}
 
 	.card {
-		@apply bg-white border border-slate-muted/20 rounded-lg p-6 hover:shadow-lg transition-shadow duration-300;
+		@apply bg-white shadow-sm border border-slate-200 rounded-lg p-6 hover:shadow-lg transition-shadow duration-300;
 	}
 
 	.nav-link {

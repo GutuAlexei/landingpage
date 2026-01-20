@@ -25,30 +25,30 @@
 		<div class="grid gap-6 md:grid-cols-3">
 			<div class="rounded-lg border border-slate-muted/20 bg-white/60 p-6 backdrop-blur">
 				<h3 class="heading-sm text-navy mb-3">Operational Reliability</h3>
-				<p class="text-slate-700 text-base mb-4">
+				<p class="text-slate-900 text-base mb-4">
 					Standard playbooks keep our teams aligned during demand shifts and connect reviewers with technologists when escalation is needed.
 				</p>
-				<ul class="space-y-2 text-slate-600 text-sm">
+				<ul class="space-y-2 text-slate-700 text-sm">
 					<li>Dashboards surface accuracy, latency, and workload balance for daily reviews.</li>
 					<li>Dedicated QA engineers guide sampling and regression checks with new workflows.</li>
 				</ul>
 			</div>
 			<div class="rounded-lg border border-slate-muted/20 bg-white/60 p-6 backdrop-blur">
 				<h3 class="heading-sm text-navy mb-3">Security & Compliance</h3>
-				<p class="text-slate-700 text-base mb-4">
+				<p class="text-slate-900 text-base mb-4">
 					We mirror SOC-aligned controls, offer UK/EU/US data residency, and follow ISO-aligned processes for each engagement.
 				</p>
-				<ul class="space-y-2 text-slate-600 text-sm">
+				<ul class="space-y-2 text-slate-700 text-sm">
 					<li>Encryption in transit and at rest with tenant isolation per client.</li>
 					<li>Independent penetration tests and breach playbooks that are exercised regularly.</li>
 				</ul>
 			</div>
 			<div class="rounded-lg border border-slate-muted/20 bg-white/60 p-6 backdrop-blur">
 				<h3 class="heading-sm text-navy mb-3">Human-in-the-Loop Oversight</h3>
-				<p class="text-slate-700 text-base mb-4">
+				<p class="text-slate-900 text-base mb-4">
 					Recruitment standards vet each reviewer with role-based assessments, background checks, and wellbeing checks.
 				</p>
-				<ul class="space-y-2 text-slate-600 text-sm">
+				<ul class="space-y-2 text-slate-700 text-sm">
 					<li>Trained moderators and annotators complete domain-specific certification before production access.</li>
 					<li>Multi-stage review chains pair automated filtering with secondary human verification.</li>
 				</ul>
@@ -70,12 +70,12 @@
 						</div>
 						<h2 class="heading-md text-navy">Commercial Data Validation</h2>
 					</div>
-					<p class="text-lg text-slate-700 mb-6 leading-relaxed">
+					<p class="text-lg text-slate-900 mb-6 leading-relaxed">
 						Our multi-stage validation pipeline combines automated enrichment, human verification, and QA replays to prevent data decay and keep CRM feeds current. Every record receives a confidence score before it is published back to your systems.
 					</p>
 					<div class="bg-slate/5 rounded-lg p-6 border border-slate-muted/20">
 						<h3 class="font-semibold text-navy mb-3">Typical Use Cases</h3>
-						<ul class="space-y-2 text-slate-600">
+						<ul class="space-y-2 text-slate-700">
 							<li class="flex items-start">
 								<span class="text-blue-trust mr-2">•</span>
 							<span>B-to-B lead verification and enrichment</span>
@@ -129,12 +129,12 @@
 						</div>
 						<h2 class="heading-md text-navy">Trust & Safety Architecture</h2>
 					</div>
-					<p class="text-lg text-slate-700 mb-6 leading-relaxed">
+					<p class="text-lg text-slate-900 mb-6 leading-relaxed">
 						Architected workflows combine machine detection, contextual human review, and rapid escalation so harmful content is remediated before it impacts your community. Every escalation is documented for auditability.
 					</p>
 					<div class="bg-slate/5 rounded-lg p-6 border border-slate-muted/20">
 						<h3 class="font-semibold text-navy mb-3">Typical Use Cases</h3>
-						<ul class="space-y-2 text-slate-600">
+						<ul class="space-y-2 text-slate-700">
 							<li class="flex items-start">
 								<span class="text-blue-trust mr-2">•</span>
 								<span>User-generated content moderation</span>
@@ -188,12 +188,12 @@
 						</div>
 						<h2 class="heading-md text-navy">Digital Asset Operations</h2>
 					</div>
-					<p class="text-lg text-slate-700 mb-6 leading-relaxed">
+					<p class="text-lg text-slate-900 mb-6 leading-relaxed">
 						Specialized pods work alongside your platform teams to review in-game economies, NFT marketplaces, and metaverse experiences. We handle edge cases, fraud patterns, and dispute scenarios where automation struggles.
 					</p>
 					<div class="bg-slate/5 rounded-lg p-6 border border-slate-muted/20">
 						<h3 class="font-semibold text-navy mb-3">Typical Use Cases</h3>
-						<ul class="space-y-2 text-slate-600">
+						<ul class="space-y-2 text-slate-700">
 							<li class="flex items-start">
 								<span class="text-blue-trust mr-2">•</span>
 								<span>In-game item and currency verification</span>
@@ -247,12 +247,12 @@
 						</div>
 						<h2 class="heading-md text-navy">RLHF & Data Annotation</h2>
 					</div>
-					<p class="text-lg text-slate-700 mb-6 leading-relaxed">
+					<p class="text-lg text-slate-900 mb-6 leading-relaxed">
 						Human feedback pipelines support RLHF, ranking, and annotation projects. Labelers perform multi-pass reviews with bias detection, escalation for ambiguity, and blended QA before data is released to model teams.
 					</p>
 					<div class="bg-slate/5 rounded-lg p-6 border border-slate-muted/20">
 						<h3 class="font-semibold text-navy mb-3">Typical Use Cases</h3>
-						<ul class="space-y-2 text-slate-600">
+						<ul class="space-y-2 text-slate-700">
 							<li class="flex items-start">
 								<span class="text-blue-trust mr-2">•</span>
 								<span>LLM response ranking and preference tuning</span>
