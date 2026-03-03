@@ -22,8 +22,8 @@
 		{/if}
 
 		<div class="flex flex-col gap-3 sm:flex-row sm:justify-center">
-			<a href="/" class="btn-primary px-6 py-3 text-base">Return Home</a>
-			<button onclick={() => location.reload()} class="btn-secondary px-6 py-3 text-base">
+			<a href="/" class="btn-primary px-6 py-3 text-base" sveltekit:prefetch>Return Home</a>
+			<button type="button" on:click={() => location.reload()} class="btn-secondary px-6 py-3 text-base">
 				Reload
 			</button>
 		</div>

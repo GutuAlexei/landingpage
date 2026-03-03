@@ -54,7 +54,7 @@
 		<div class="container-base">
 			<div class="flex items-center justify-between h-16">
 				<!-- Logo -->
-				<a href="/" class="flex items-center space-x-2">
+				<a href="/" class="flex items-center space-x-2" sveltekit:prefetch>
 					<div class="w-8 h-8 bg-blue-trust rounded flex items-center justify-center">
 						<Database class="w-5 h-5 text-white" />
 					</div>
@@ -66,12 +66,13 @@
 					{#each navLinks as link}
 						<a
 							href={link.href}
+							sveltekit:prefetch
 							class={`nav-link ${isActiveNav(link.href) ? 'nav-link-active' : ''}`}
 						>
 							{link.label}
 						</a>
 					{/each}
-					<a href={loginHref} class="btn-primary flex items-center justify-center">{loginLabel}</a>
+					<a href={loginHref} class="btn-primary flex items-center justify-center" target="_blank" rel="noopener noreferrer">{loginLabel}</a>
 				</div>
 
 				<!-- Mobile Menu Button -->
@@ -81,7 +82,7 @@
 					aria-label={`${mobileMenuOpen ? 'Close' : 'Open'} mobile menu`}
 					aria-expanded={mobileMenuOpen}
 					aria-controls="mobile-primary-navigation"
-					onclick={() => (mobileMenuOpen = !mobileMenuOpen)}
+					on:click={() => (mobileMenuOpen = !mobileMenuOpen)}
 				>
 					<svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
 						{#if mobileMenuOpen}
@@ -101,9 +102,10 @@
 				<div class="container-base py-6 flex flex-col gap-4">
 					{#each navLinks as link}
 						<a
-							href={link.href}
-							class={`nav-link ${isActiveNav(link.href) ? 'nav-link-active' : ''} block text-base`}
-							onclick={() => (mobileMenuOpen = false)}
+						href={link.href}
+						sveltekit:prefetch
+						class={`nav-link ${isActiveNav(link.href) ? 'nav-link-active' : ''} block text-base`}
+						on:click={() => (mobileMenuOpen = false)}
 						>
 							{link.label}
 						</a>
@@ -111,7 +113,9 @@
 					<a
 						href={loginHref}
 						class="btn-primary flex items-center justify-center w-full"
-						onclick={() => (mobileMenuOpen = false)}
+						target="_blank"
+						rel="noopener noreferrer"
+						on:click={() => (mobileMenuOpen = false)}
 					>
 						{loginLabel}
 					</a>
@@ -146,10 +150,10 @@
 				<div>
 					<h3 class="text-white font-semibold mb-3">Infrastructure</h3>
 					<ul class="space-y-2 text-sm">
-						<li><a href="/infrastructure#validation" class="hover:text-white transition-colors">Commercial Data Validation</a></li>
-						<li><a href="/infrastructure#trust" class="hover:text-white transition-colors">Trust & Safety Infrastructure</a></li>
-						<li><a href="/infrastructure#digital" class="hover:text-white transition-colors">Digital Asset Operations</a></li>
-						<li><a href="/infrastructure#ai" class="hover:text-white transition-colors">RLHF & Data Annotation</a></li>
+						<li><a href="/infrastructure#validation" sveltekit:prefetch class="hover:text-white transition-colors">Commercial Data Validation</a></li>
+						<li><a href="/infrastructure#trust" sveltekit:prefetch class="hover:text-white transition-colors">Trust & Safety Infrastructure</a></li>
+						<li><a href="/infrastructure#digital" sveltekit:prefetch class="hover:text-white transition-colors">Digital Asset Operations</a></li>
+						<li><a href="/infrastructure#ai" sveltekit:prefetch class="hover:text-white transition-colors">RLHF & Data Annotation</a></li>
 					</ul>
 				</div>
 
@@ -157,9 +161,9 @@
 				<div>
 					<h3 class="text-white font-semibold mb-3">Company</h3>
 					<ul class="space-y-2 text-sm">
-						<li><a href="/company" class="hover:text-white transition-colors">About Us</a></li>
-						<li><a href="/careers" class="hover:text-white transition-colors">Careers</a></li>
-						<li><a href="/contact" class="hover:text-white transition-colors">Contact</a></li>
+						<li><a href="/company" sveltekit:prefetch class="hover:text-white transition-colors">About Us</a></li>
+						<li><a href="/careers" sveltekit:prefetch class="hover:text-white transition-colors">Careers</a></li>
+						<li><a href="/contact" sveltekit:prefetch class="hover:text-white transition-colors">Contact</a></li>
 					</ul>
 				</div>
 
@@ -190,9 +194,9 @@
 						© {new Date().getFullYear()} SolidusGrid Ltd. All rights reserved.
 					</div>
 					<div class="flex flex-wrap gap-6 text-sm">
-						<a href="/legal/privacy" class="hover:text-white transition-colors">Privacy Policy</a>
-						<a href="/legal/terms" class="hover:text-white transition-colors">Terms of Service</a>
-						<a href="/legal/dpa" class="hover:text-white transition-colors">DPA</a>
+						<a href="/legal/privacy" sveltekit:prefetch class="hover:text-white transition-colors">Privacy Policy</a>
+						<a href="/legal/terms" sveltekit:prefetch class="hover:text-white transition-colors">Terms of Service</a>
+						<a href="/legal/dpa" sveltekit:prefetch class="hover:text-white transition-colors">DPA</a>
 					</div>
 				</div>
 			</div>

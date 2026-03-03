@@ -268,7 +268,7 @@ $effect(() => {
 				Speak with our infrastructure team to discuss your data validation, content moderation, or AI training requirements.
 			</p>
 			<div class="flex flex-col items-center gap-4">
-				<button class="btn-primary text-lg px-8 py-3" onclick={openConsultationForm}>
+				<button type="button" class="btn-primary text-lg px-8 py-3" on:click={openConsultationForm}>
 					Schedule Consultation
 				</button>
 
@@ -286,11 +286,11 @@ $effect(() => {
 			</div>
 
 			{#if showConsultationForm}
-				<form
-					id="consultation-form"
-					class="bg-navy mt-10 p-8 rounded-xl border border-slate-muted/20 space-y-6 text-left shadow-lg"
-					onsubmit={submitConsultation}
-				>
+					<form
+						id="consultation-form"
+						class="bg-navy mt-10 p-8 rounded-xl border border-slate-muted/20 space-y-6 text-left shadow-lg"
+						on:submit={submitConsultation}
+					>
 					<div class="grid gap-6 md:grid-cols-2">
 						<div>
 							<label class="text-sm text-slate-100 mb-2 block" for="consult-name">Full Name</label>
